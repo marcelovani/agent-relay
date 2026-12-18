@@ -48,6 +48,15 @@ Run `node ~/.agents/skills/agent-relay/relay.mjs --help` for the options, and `-
 
 There is no server. Each request is a single run, and nothing keeps running between runs. The background agents are new every time; they only know what the request points them at.
 
+## Test runs (`--test-run`)
+
+By default Codex is read-only and has no access to Jira or your other tools. `--test-run` gives Codex full access and your Codex config, so its Atlassian MCP server loads. It may run tests, post Jira comments and update the tracker file the request names. It may not change code, commit, push or merge. Claude Code stays read-only. Use it only for work you asked for:
+
+```sh
+node ~/.agents/skills/agent-relay/relay.mjs --test-run --first codex --cwd /path/to/context \
+  'Ask Codex to read KAN-3220 from Jira and report the comment count. Read only.'
+```
+
 ## What the agents can do
 
 1. **Claude Code** runs with only Read, Grep and Glob, no MCP servers, and no settings, hooks or plugins (`--safe-mode`, `--restricted`, `--strict-mcp-config`, `--setting-sources ''`). `--restricted` limits it to files inside `--cwd`, so point `--cwd` at the folder holding everything the request mentions.
@@ -66,6 +75,10 @@ There is no server. Each request is a single run, and nothing keeps running betw
 The transcript and the result only say that an agent failed, such as "Agent exited with status 1", because an agent's error output can hold file contents or secrets. To see the cause, run the same CLI by hand from the same folder: `claude -p "hello"` or `codex exec "hello"`. The usual causes are a CLI that isn't signed in, or one too old for the flags the relay passes; see [lib/agents.mjs](lib/agents.mjs) for the full list.
 
 Keep credentials out of requests, and never ask the agents about files that hold secrets: whatever an agent quotes ends up in the transcript.
+
+## Contributing and docs
+
+[AGENTS.md](AGENTS.md) has the rules for anyone, human or LLM, changing the code. [docs/how-it-works.md](docs/how-it-works.md) and [docs/testing.md](docs/testing.md) cover the design and how to test. [CONTRIBUTING.md](CONTRIBUTING.md) has the short version.
 
 ## Settings
 
