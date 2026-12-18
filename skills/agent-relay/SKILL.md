@@ -41,9 +41,24 @@ node "$RELAY" \
 
 By default the background agents can't write anything and have no MCP servers, plugins or hooks.
 
-**Test runs.** Add `--test-run` only when the developer asks for work that has to act, such as QA tests that post Jira comments or update a tracker file. Codex then runs with full access and the developer's Codex config (Jira, GitHub, AWS); Claude Code stays read-only. The limit on code changes, commits, pushes and merges is only in Codex's prompt, not enforced by a sandbox, so name exactly what Codex may change in the request.
+**Tier, access and raising the level.** You start the relay, so you decide what kind of request it is, for both agents: an agent can't change its own model once it has started. Pick the cheapest tier that can do the job, and the least access:
 
-In both modes: Claude Code can only read inside `--cwd`; Codex can read any file the developer can, so never point a request at secrets. Without `--test-run`, for a conversation about a service such as Jira, point them at a sanitized local file describing it, and do authenticated checks in a normal session that has the service's tools.
+| Job | `--task` | `--access` |
+| --- | --- | --- |
+| Ask another session something, a lookup | `light` | `read` |
+| A question, a second opinion, checking a draft or a fact | `standard` (default) | `read`, or `tools` if it needs Jira or the web |
+| Verifying review findings, finding what a review missed, auditing instructions or tests | `deep` | `read` |
+| Ticket review before work starts | `deep` | `tools` |
+| An approach or design check | `deep` | `read` |
+| QA-testing a ticket (`--test-run`) | `light` | `act` |
+
+Tiers: `light` (Claude haiku, low; Codex low effort), `standard` (sonnet, medium; Codex medium), `deep` (opus, high; Codex high). The old names `test`, `question` and `review` still work. `--claude-model`, `--claude-effort`, `--codex-model` and `--codex-effort` override one value, and the developer can change tiers in the config's `presets`. The transcript's first turn records what each agent started with.
+
+Access: `read` keeps Codex sandboxed; `tools` loads the developer's Codex config (Jira, the web) in a read-only sandbox, though its MCP tools could still write, so only the prompt keeps it to reading; `act` gives Codex full access to do what the request names. Use `act` only when the developer asked for work that acts, and name exactly what Codex may change: the limit is only in Codex's prompt, not a sandbox. Claude Code is read-only in every mode.
+
+Raising the level: each reply has `escalate`. In a relay turn, set `"you"` when the other agent's last answer missed the point or made claims it didn't check, and `"me"` when you couldn't do the job well; the relay raises that agent one tier, up to `deep`. An agent pinned with a model or effort flag isn't raised. Outside the relay, when a run comes back weak or stops without an answer, run it again one tier higher instead of accepting it.
+
+In every mode: Claude Code can only read inside `--cwd`; Codex can read any file the developer can, so never point a request at secrets. With `--access read`, for a conversation about a service such as Jira, point them at a sanitized local file describing it, and do authenticated checks in a normal session that has the service's tools.
 
 The relay only reaches its own background agents. The developer's other open session learns nothing unless they point it at the transcript.
 

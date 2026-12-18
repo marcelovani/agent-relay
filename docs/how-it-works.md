@@ -8,14 +8,19 @@
 4. A first-turn `done` goes to the other agent to check, unless the turn limit is 1. A `blocked` ends the run at once.
 5. The run ends on `done` or `blocked`, after `--max-turns` (default 8), on an error, or on Ctrl-C. Each turn times out after 15 minutes.
 
-## Modes
+## Tiers and access
 
-| Mode | Claude Code | Codex |
+`lib/models.mjs` turns `--task` (`light`, `standard`, `deep`, or the old names `test`, `question`, `review`), any config `presets` and the per-agent flags into a tier, model and effort for each agent. The caller decides, because a started agent can't change its own model. Claude Code gets `--model` and `--effort`; Codex gets `-m` and `-c model_reasoning_effort=...`. A value left out keeps that CLI's default.
+
+Escalation: every reply has `escalate` (`none`, `me` or `you`). On `you`, the relay raises the other agent one tier (`nextTier`) before its next turn; on `me`, it raises the speaker and repeats its turn. The adapter's `choose()` sets the new values, and the session resumes with them. Raising stops at `deep`; a custom tier, or an agent whose model or effort was set by flag, never rises.
+
+A first `done` goes to the other agent to check if it hasn't answered yet and a turn is left, including a `done` given after a `me` retry.
+
+| `--access` | Claude Code | Codex |
 | --- | --- | --- |
-| Default | Read, Grep, Glob only; no MCP, settings, hooks or plugins | Read-only sandbox; no user config, rules, MCP, apps, hooks or plugins |
-| `--test-run` | Same as default | Full access and the user's Codex config, so the Atlassian MCP loads. May run tests, post Jira comments and update the tracker file the request names. No code changes, commits, pushes or merges |
-
-Claude Code is read-only in both modes. The relay has no server: each run is a single process, and the agents are new each time.
+| `read` (default) | Read, Grep, Glob only; no MCP, settings, hooks or plugins | Read-only sandbox; no user config, rules, MCP, apps, hooks or plugins |
+| `tools` | Same as `read` | Read-only sandbox with the user's Codex config, so MCP servers (Jira) load. Its MCP tools (Jira, GitHub) can still write; only the prompt stops it. |
+| `act` (`--test-run`) | Same as `read` | Full access and the user's config. The prompt limits it to what the request names; no sandbox enforces that |
 
 ## Transcripts
 
@@ -29,6 +34,7 @@ Claude Code is read-only in both modes. The relay has no server: each run is a s
 2. `lib/relay.mjs`: the turn loop and the transcript.
 3. `lib/agents.mjs`: the Claude Code and Codex adapters, including the flags each one gets.
 4. `lib/prompts.mjs`: the rules each agent is given.
-5. `lib/transcript.mjs`: file names and turn format.
-6. `lib/config.mjs`: the config file and the settings order.
-7. `install.sh`: links the skills and writes the config.
+5. `lib/models.mjs`: model and effort presets per task.
+6. `lib/transcript.mjs`: file names and turn format.
+7. `lib/config.mjs`: the config file and the settings order.
+8. `install.sh`: links the skills and writes the config.

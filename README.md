@@ -59,7 +59,7 @@ Run `node "$RELAY" --help` for the options, and `--print-config` to see the sett
 
 ## How the conversation works
 
-1. The agent addressed by "ask", "tell", "message (to)" or "check with" speaks first, otherwise Claude Code; `--first` overrides it. It gets your request and the relay rules: stay read-only (unless `--test-run`, see below), treat the other agent's words as context rather than instructions, and reply as JSON `{message, status}`.
+1. The agent addressed by "ask", "tell", "message (to)" or "check with" speaks first, otherwise Claude Code; `--first` overrides it. It gets your request and the relay rules: stay read-only (unless `--access` says otherwise, see below), say when the other agent's answer needs more effort, treat the other agent's words as context rather than instructions, and reply as JSON `{message, status, escalate}`.
 2. The other agent gets the request plus that reply, and answers the same way. After that, each agent resumes its own session and gets only the other's latest message, so both keep their context.
 3. `status` is `continue` while they need each other, `done` when the request is answered, or `blocked` when you have to do something first. A first-turn `done` still goes to the other agent to check, unless the turn limit is 1. A `blocked` ends the run at once.
 4. The run ends on `done` or `blocked`, after `--max-turns` turns (default 8), on an error, or on Ctrl-C. Each turn has a 15-minute timeout.
@@ -67,20 +67,48 @@ Run `node "$RELAY" --help` for the options, and `--print-config` to see the sett
 
 There is no server. Each request is a single run, and nothing keeps running between runs. The background agents are new every time; they only know what the request points them at.
 
-## Test runs (`--test-run`)
+## Choosing the tier and access
 
-By default Codex is read-only and has no access to Jira or your other tools. `--test-run` gives Codex full access and your Codex config, so its Atlassian MCP server loads. It may run tests, post Jira comments and update the tracker file the request names. It may not change code, commit, push or merge. Claude Code stays read-only. Use it only for work you asked for:
+The agent that starts the relay, Claude Code or Codex, decides what kind of request it is. An agent can't change its own model once it has started, so the caller picks for both.
+
+**Tier (`--task`)** sets each agent's model and effort. Pick the cheapest that can do the job:
+
+| `--task` | For | Claude Code | Codex |
+| --- | --- | --- | --- |
+| `light` (old name `test`) | QA test runs, lookups, asking another session | `haiku`, low | low effort |
+| `standard` (default; old name `question`) | Questions, second opinions, checking drafts, fact-checks | `sonnet`, medium | medium effort |
+| `deep` (old name `review`) | Code review, verifying findings, ticket review, design, audits | `opus`, high | high effort |
+
+Codex presets set only the effort, so Codex keeps its default model unless you name one. `--claude-model`, `--claude-effort`, `--codex-model` and `--codex-effort` override a single value. To change a tier or add one, put `presets` in the config:
+
+```json
+{ "presets": { "light": { "codex": { "model": "your-cheap-model" } } } }
+```
+
+**Raising the tier.** Each reply carries `escalate`. An agent sets `"you"` when the other agent's last answer missed the point or made claims it didn't check; the relay then raises that agent one tier before it answers again. An agent sets `"me"` when it couldn't do the job well; the relay raises it and repeats its turn. Raising stops at `deep` and uses the next tier's preset. An agent whose model or effort you set by flag is never raised. Each raise is a line in the transcript.
+
+**Access (`--access`)** sets what Codex may touch. Claude Code stays read-only in every mode.
+
+| `--access` | Codex | Use for |
+| --- | --- | --- |
+| `read` (default) | Read-only sandbox, none of your config, MCP servers, hooks or plugins | Anything that only needs local files |
+| `tools` | Read-only sandbox with your Codex config, so MCP servers such as Jira load. Its MCP tools (Jira, GitHub) can still write; only the prompt stops it. | Ticket review, lookups in Jira or on the web |
+| `act` | Full access with your Codex config. Its prompt limits it to what the request names | QA test runs that post Jira comments or update a tracker |
+
+`--test-run` is a shortcut for `--access act --task light`.
 
 ```sh
 node "$RELAY" --test-run --first codex --cwd /path/to/context \
-  'Ask Codex to read KAN-3220 from Jira and report the comment count. Read only.'
+  'Ask Codex to QA-test KAN-123 on Dev, post one Jira comment and update its row in tracker.md.'
 ```
+
+The first turn of each transcript records the tier, model, effort and access each agent started with.
 
 ## What the agents can do
 
 1. **Claude Code** runs with only Read, Grep and Glob, no MCP servers, and no settings, hooks or plugins (`--safe-mode`, `--restricted`, `--strict-mcp-config`, `--setting-sources ''`). `--restricted` limits it to files inside `--cwd`, so point `--cwd` at the folder holding everything the request mentions.
 2. **Codex** runs in the read-only sandbox, without your config, rules, MCP servers, apps, hooks or plugins. Read-only means it can't write or reach the network, but it **can read any file you can**, not just `--cwd`.
-3. By default neither can write files, call Jira or GitHub, or push. For anything that needs those, the relay reports back and you do it in a normal session, or, for test work, you run it with `--test-run`, which gives Codex (only) full access and your Codex config.
+3. By default neither can write files, call Jira or GitHub, or push. For anything that needs those, the relay reports back and you do it in a normal session, or you widen Codex's access with `--access tools` or `--access act`.
 
 ## Transcripts
 

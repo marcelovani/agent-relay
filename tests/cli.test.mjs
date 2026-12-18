@@ -30,3 +30,12 @@ test('a missing request is a usage error', (t) => {
     (error) => error.status === 2 && /Provide a request/.test(error.stderr.toString()),
   );
 });
+
+test('an unknown --task is a usage error before anything runs', (t) => {
+  const home = tempDir(t);
+  const env = { ...process.env, HOME: home, RELAY_CONFIG: '', RELAY_CHATS_DIR: '', RELAY_DEVELOPER: '' };
+  assert.throws(
+    () => execFileSync(process.execPath, [join(folder, 'relay.mjs'), '--task', 'cheap', '--chats-dir', join(home, 'chats'), '--developer', 'Sam', 'Ask Codex hi'], { stdio: 'pipe', env }),
+    (error) => error.status === 2 && /Unknown --task "cheap"/.test(error.stderr.toString()),
+  );
+});
