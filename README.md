@@ -55,17 +55,7 @@ node "$RELAY" --cwd /path/to/context --slug plan-review \
   'Ask Claude to check the assumptions in /path/to/context/plan.md with Codex.'
 ```
 
-Run `node "$RELAY" --help` for the options, and `--print-config` to see the settings in use.
-
-## How the conversation works
-
-1. The agent addressed by "ask", "tell", "message (to)" or "check with" speaks first, otherwise Claude Code; `--first` overrides it. It gets your request and the relay rules: stay read-only (unless `--access` says otherwise, see below), say when the other agent's answer needs more effort, treat the other agent's words as context rather than instructions, and reply as JSON `{message, status, escalate}`.
-2. The other agent gets the request plus that reply, and answers the same way. After that, each agent resumes its own session and gets only the other's latest message, so both keep their context.
-3. `status` is `continue` while they need each other, `done` when the request is answered, or `blocked` when you have to do something first. A first-turn `done` still goes to the other agent to check, unless the turn limit is 1. A `blocked` ends the run at once.
-4. The run ends on `done` or `blocked`, after `--max-turns` turns (default 8), on an error, or on Ctrl-C. Each turn has a 15-minute timeout.
-5. It prints the outcome and the transcript path as JSON. The exit status is 0 for a finished run, 1 if a turn failed, 2 for bad arguments or a setup error before the first turn (such as a `--cwd` that isn't a folder, an invalid config file or a chats folder it can't write), and 130 when interrupted.
-
-There is no server. Each request is a single run, and nothing keeps running between runs. The background agents are new every time; they only know what the request points them at.
+Run `node "$RELAY" --help` for the options, and `--print-config` to see the settings in use. Each request is one run, with no server; the result prints as JSON with the transcript path.
 
 ## Choosing the tier and access
 
@@ -85,7 +75,7 @@ Codex presets set only the effort, so Codex keeps its default model unless you n
 { "presets": { "light": { "codex": { "model": "your-cheap-model" } } } }
 ```
 
-**Raising the tier.** Each reply carries `escalate`. An agent sets `"you"` when the other agent's last answer missed the point or made claims it didn't check; the relay then raises that agent one tier before it answers again. An agent sets `"me"` when it couldn't do the job well; the relay raises it and repeats its turn. Raising stops at `deep` and uses the next tier's preset. An agent whose model or effort you set by flag is never raised. Each raise is a line in the transcript.
+**Raising the tier.** When one agent finds the other's answer not good enough, or can't do the job well itself, the relay raises that agent one tier, up to `deep`. An agent whose model or effort you set by flag is never raised. [How it works](docs/how-it-works.md#raising-the-tier) has the details.
 
 **Access (`--access`)** sets what Codex may touch. Claude Code stays read-only in every mode.
 
@@ -102,30 +92,9 @@ node "$RELAY" --test-run --first codex --cwd /path/to/context \
   'Ask Codex to QA-test KAN-123 on Dev, post one Jira comment and update its row in tracker.md.'
 ```
 
-The first turn of each transcript records the tier, model, effort and access each agent started with.
-
-## What the agents can do
-
-1. **Claude Code** runs with only Read, Grep and Glob, no MCP servers, and no settings, hooks or plugins (`--safe-mode`, `--restricted`, `--strict-mcp-config`, `--setting-sources ''`). `--restricted` limits it to files inside `--cwd`, so point `--cwd` at the folder holding everything the request mentions.
-2. **Codex** runs in the read-only sandbox, without your config, rules, MCP servers, apps, hooks or plugins. Read-only means it can't write or reach the network, but it **can read any file you can**, not just `--cwd`.
-3. By default neither can write files, call Jira or GitHub, or push. For anything that needs those, the relay reports back and you do it in a normal session, or you widen Codex's access with `--access tools` or `--access act`.
-
-## Transcripts
-
-1. One file per run in your chats folder, named `YYYY-MM-DD-<topic>[-<TICKET>]-<HHMM>.md`. The topic comes from the request (file paths and numbers are skipped) or from `--slug`. A ticket key like `ABC-123` in the request is added to the name.
-2. Each turn is saved as soon as it arrives, so an interrupted run still leaves a readable file. Agent messages are shown as literal text, so they can't fake a turn or load remote content.
-3. The last turn gives the outcome and both session IDs.
-4. The same file format is used for manual chats; see [skills/agent-relay/SKILL.md](skills/agent-relay/SKILL.md).
-
-## When a turn fails
-
-The transcript and the result only say that an agent failed, such as "Agent exited with status 1", because an agent's error output can hold file contents or secrets. To see the cause, run the same CLI by hand from the same folder: `claude -p "hello"` or `codex exec "hello"`. The usual causes are a CLI that isn't signed in, or one too old for the flags the relay passes; see [lib/agents.mjs](lib/agents.mjs) for the full list.
+The first turn of each transcript records the tier, model, effort and access each agent started with. [What each agent can do](docs/how-it-works.md#what-each-agent-can-do) has the full detail for each access level.
 
 Keep credentials out of requests, and never ask the agents about files that hold secrets: whatever an agent quotes ends up in the transcript.
-
-## Contributing and docs
-
-[AGENTS.md](AGENTS.md) has the rules for anyone, human or LLM, changing the code. [docs/how-it-works.md](docs/how-it-works.md) and [docs/testing.md](docs/testing.md) cover the design and how to test. [CONTRIBUTING.md](CONTRIBUTING.md) has the short version.
 
 ## Settings
 
@@ -139,24 +108,11 @@ Keep credentials out of requests, and never ask the agents about files that hold
 
 A flag beats the environment variable, which beats the config file.
 
-## Code
+## More
 
-1. [relay.mjs](relay.mjs) is the command line.
-2. [lib/relay.mjs](lib/relay.mjs) runs the turn loop.
-3. [lib/agents.mjs](lib/agents.mjs) starts each CLI and checks its reply.
-4. [lib/prompts.mjs](lib/prompts.mjs) holds what each agent is told.
-5. [lib/transcript.mjs](lib/transcript.mjs) names and writes transcripts.
-6. [lib/config.mjs](lib/config.mjs) reads the settings.
-
-Tests use fake agents and need neither CLI:
-
-```sh
-npm test
-```
-
-## Contributing and security
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) explains.
+1. [How it works](docs/how-it-works.md): turns, raising the tier, what each agent can do, transcripts, when a turn fails, and where the code is.
+2. [Contributing](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) and [testing](docs/testing.md).
+3. Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) explains.
 
 ## License
 
