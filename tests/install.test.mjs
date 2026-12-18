@@ -46,7 +46,7 @@ test('an existing skill folder is backed up outside the skills folders', (t) => 
   writeFileSync(join(codexSkill, 'SKILL.md'), 'old skill');
   install(home, join(folder, 'install.sh'));
   assert.equal(realpathSync(codexSkill), folder);
-  assert.deepEqual(readdirSync(dirname(codexSkill)), ['agent-relay']);
+  assert.deepEqual(readdirSync(dirname(codexSkill)), ['agent-relay', 'relay-chat']);
   const backups = join(home, '.config', 'agent-relay', 'backups');
   const [backup] = readdirSync(backups);
   assert.match(backup, /^agent-relay-from-agents-\d{14}$/);
@@ -77,4 +77,15 @@ test('a new chats folder is private', (t) => {
   const home = tempDir(t);
   install(home, join(folder, 'install.sh'), ['--chats-dir', join(home, 'chats')]);
   assert.equal(statSync(join(home, 'chats')).mode & 0o777, 0o700);
+});
+
+test('install also links the relay-chat skill for both agents', (t) => {
+  const home = tempDir(t);
+  install(home, join(folder, 'install.sh'));
+  for (const agent of ['.agents', '.claude']) {
+    const link = join(home, agent, 'skills', 'relay-chat');
+    assert.ok(lstatSync(link).isSymbolicLink());
+    assert.equal(realpathSync(link), join(folder, 'skills', 'relay-chat'));
+    assert.ok(existsSync(join(link, 'SKILL.md')));
+  }
 });

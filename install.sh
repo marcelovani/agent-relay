@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs the agent relay for Claude Code and Codex on this machine:
-#   1. links this folder in as the agent-relay skill for both agents;
+#   1. links this folder in as the agent-relay skill for both agents, and
+#      skills/relay-chat in as the relay-chat skill;
 #   2. writes ~/.config/agent-relay/config.json (chats folder and your name).
 # Safe to re-run, also through the installed link. A real folder already at a
 # skill path is moved to ~/.config/agent-relay/backups; an old link is replaced.
@@ -79,10 +80,10 @@ echo "Config: $config (chats in $chats_dir, name $name)"
 backup_dir="$config_dir/backups"
 
 link_skill() {
-  local target="$1"
+  local source="$1" target="$2"
   mkdir -p "$(dirname "$target")"
   # Already this folder (for example a copy installed there by `npx skills add`): leave it.
-  if [ -d "$target" ] && [ "$(cd "$target" && pwd -P)" = "$here" ]; then
+  if [ -d "$target" ] && [ "$(cd "$target" && pwd -P)" = "$source" ]; then
     echo "$target is already this folder; left as it is"
     return
   fi
@@ -98,11 +99,13 @@ link_skill() {
     mv "$target" "$backup"
     echo "Moved the existing $target to $backup"
   fi
-  ln -s "$here" "$target"
-  echo "Linked $target -> $here"
+  ln -s "$source" "$target"
+  echo "Linked $target -> $source"
 }
 
-link_skill "$HOME/.agents/skills/agent-relay"
-link_skill "$HOME/.claude/skills/agent-relay"
+link_skill "$here" "$HOME/.agents/skills/agent-relay"
+link_skill "$here" "$HOME/.claude/skills/agent-relay"
+link_skill "$here/skills/relay-chat" "$HOME/.agents/skills/relay-chat"
+link_skill "$here/skills/relay-chat" "$HOME/.claude/skills/relay-chat"
 
 echo "Done. Start a new Claude Code or Codex session, then try: ask Codex what it thinks of <something>."
