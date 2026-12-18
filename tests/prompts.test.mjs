@@ -41,11 +41,11 @@ test('a resumed turn carries only the other agent\'s message', () => {
 });
 
 test('access widens only what Codex may do; Claude stays read-only', () => {
-  const codex = buildPrompt('codex', 'Test KAN-1', undefined, 'Sam', { access: 'act' });
+  const codex = buildPrompt('codex', 'Test TICKET-1', undefined, 'Sam', { access: 'act' });
   assert.match(codex, /You may act, but only on what the request names/);
   assert.doesNotMatch(codex, /Stay read-only/);
-  assert.match(buildPrompt('codex', 'Look up KAN-1', undefined, 'Sam', { access: 'tools' }), /use your tools.*stay read-only/);
-  const claude = buildPrompt('claude', 'Test KAN-1', undefined, 'Sam', { access: 'act' });
+  assert.match(buildPrompt('codex', 'Look up TICKET-1', undefined, 'Sam', { access: 'tools' }), /use your tools.*stay read-only/);
+  const claude = buildPrompt('claude', 'Test TICKET-1', undefined, 'Sam', { access: 'act' });
   assert.match(claude, /Stay read-only/);
   assert.match(buildPrompt('codex', 'Check', undefined, 'Sam'), /Stay read-only/);
 });
