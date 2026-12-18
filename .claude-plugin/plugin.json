@@ -1,0 +1,12 @@
+{
+  "name": "agent-relay",
+  "version": "0.1.0",
+  "description": "Let Claude Code and Codex talk to each other on your machine, with every turn saved to a Markdown transcript.",
+  "author": {
+    "name": "Marcelo Vani"
+  },
+  "repository": "https://github.com/marcelovani/agent-relay",
+  "license": "MIT",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json"
+}

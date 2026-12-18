@@ -19,7 +19,7 @@ Rules for any LLM agent (Claude Code, Codex or another) working on this repo.
 2. Update the docs in the same change when behaviour, flags, files, install steps or the transcript format change:
    - `README.md`: what users run, install, flags, settings.
    - `docs/`: how it works and how to test it.
-   - `SKILL.md`: what the agents read. It is the instruction both agents follow, so keep it in step with the flags.
+   - `skills/agent-relay/SKILL.md`: what the agents read. It is the instruction both agents follow, so keep it in step with the flags.
    - `CONTRIBUTING.md`: only if the contribution steps change.
 3. Add or change tests for the behaviour you change. Tests use fake agents, not the real CLIs.
 4. Run `npm test` before every commit. Run `npm run lint` if you change `install.sh`.

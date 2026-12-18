@@ -12,10 +12,11 @@ Claude Code and Codex can't see each other's sessions. This skill lets them talk
 
 ## Settings
 
-The relay script and this skill live in the same folder. Install links it into both `~/.agents/skills/agent-relay` (Codex) and `~/.claude/skills/agent-relay` (Claude Code), so this path works from either agent:
+The relay script lives in the plugin or repo folder. Install (or the plugin's session hook) records its path as `relayPath` in `~/.config/agent-relay/config.json`, so this works from either agent:
 
 ```sh
-node "$HOME/.agents/skills/agent-relay/relay.mjs" --print-config
+RELAY=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.HOME + "/.config/agent-relay/config.json")).relayPath')
+node "$RELAY" --print-config
 ```
 
 `--print-config` shows `chatsDir`, where chats are saved, and `developer`, the developer's name. The manual chat uses both: files go in `chatsDir`, and a turn waiting on the developer names them. Always give and use absolute paths.
@@ -32,7 +33,8 @@ Use your own agent name in turn headings: `Claude Code` or `Codex`. The other on
 4. When it finishes, tell the developer the outcome, any decision they need to make, and the transcript path from the JSON result. If it stopped early, link the partial transcript. If the script can't run, say why and offer the manual workflow.
 
 ```sh
-node "$HOME/.agents/skills/agent-relay/relay.mjs" \
+RELAY=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.HOME + "/.config/agent-relay/config.json")).relayPath')
+node "$RELAY" \
   --first claude --cwd /absolute/path/to/context --slug plan-review \
   'Ask Claude to review the assumptions in /absolute/path/to/context/plan.md.'
 ```

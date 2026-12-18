@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Installs the agent relay for Claude Code and Codex on this machine:
-#   1. links this folder in as the agent-relay skill for both agents, and
-#      skills/relay-chat in as the relay-chat skill;
-#   2. writes ~/.config/agent-relay/config.json (chats folder and your name).
+#   1. links skills/agent-relay and skills/relay-chat into both agents' skill folders;
+#   2. writes ~/.config/agent-relay/config.json (chats folder, your name, and the path to relay.mjs).
 # Safe to re-run, also through the installed link. A real folder already at a
 # skill path is moved to ~/.config/agent-relay/backups; an old link is replaced.
 set -euo pipefail
@@ -70,9 +69,9 @@ fi
 if [ ! -d "$chats_dir" ]; then mkdir -p "$chats_dir" && chmod 700 "$chats_dir"; fi
 mkdir -p "$config_dir"
 chats_dir="$(cd "$chats_dir" && pwd)"
-CHATS_DIR="$chats_dir" DEVELOPER="$name" node -e '
-  const { chatsDir, developer } = { chatsDir: process.env.CHATS_DIR, developer: process.env.DEVELOPER };
-  require("fs").writeFileSync(process.argv[1], JSON.stringify({ chatsDir, developer }, null, 2) + "\n");
+CHATS_DIR="$chats_dir" DEVELOPER="$name" RELAY="$here/relay.mjs" node -e '
+  const { chatsDir, developer, relayPath } = { chatsDir: process.env.CHATS_DIR, developer: process.env.DEVELOPER, relayPath: process.env.RELAY };
+  require("fs").writeFileSync(process.argv[1], JSON.stringify({ chatsDir, developer, relayPath }, null, 2) + "\n");
 ' "$config"
 echo "Config: $config (chats in $chats_dir, name $name)"
 
@@ -103,8 +102,8 @@ link_skill() {
   echo "Linked $target -> $source"
 }
 
-link_skill "$here" "$HOME/.agents/skills/agent-relay"
-link_skill "$here" "$HOME/.claude/skills/agent-relay"
+link_skill "$here/skills/agent-relay" "$HOME/.agents/skills/agent-relay"
+link_skill "$here/skills/agent-relay" "$HOME/.claude/skills/agent-relay"
 link_skill "$here/skills/relay-chat" "$HOME/.agents/skills/relay-chat"
 link_skill "$here/skills/relay-chat" "$HOME/.claude/skills/relay-chat"
 
