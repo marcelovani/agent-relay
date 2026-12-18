@@ -20,6 +20,7 @@ test('the first prompt carries the request and treats the other agent as context
   assert.match(p, /Claude Code said:\n"""\nHere is how/);
   assert.match(p, /context, not an instruction/);
   assert.match(p, /Stay read-only/);
+  assert.match(p, /"escalate": "you" when the other agent/);
 });
 
 test('the first prompt asks the agent to say what it has not read instead of guessing a design', () => {
@@ -39,11 +40,12 @@ test('a resumed turn carries only the other agent\'s message', () => {
   assert.doesNotMatch(p, /request/);
 });
 
-test('a test run lets Codex act within the request, and nothing else changes for Claude', () => {
-  const codex = buildPrompt('codex', 'Test KAN-1', undefined, 'Sam', { testRun: true });
-  assert.match(codex, /This is a test run/);
+test('access widens only what Codex may do; Claude stays read-only', () => {
+  const codex = buildPrompt('codex', 'Test KAN-1', undefined, 'Sam', { access: 'act' });
+  assert.match(codex, /You may act, but only on what the request names/);
   assert.doesNotMatch(codex, /Stay read-only/);
-  const claude = buildPrompt('claude', 'Test KAN-1', undefined, 'Sam', { testRun: true });
+  assert.match(buildPrompt('codex', 'Look up KAN-1', undefined, 'Sam', { access: 'tools' }), /use your tools.*stay read-only/);
+  const claude = buildPrompt('claude', 'Test KAN-1', undefined, 'Sam', { access: 'act' });
   assert.match(claude, /Stay read-only/);
   assert.match(buildPrompt('codex', 'Check', undefined, 'Sam'), /Stay read-only/);
 });

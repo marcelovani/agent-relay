@@ -7,7 +7,9 @@ import { runRelay } from '../lib/relay.mjs';
 import { quiet, tempDir } from './helpers.mjs';
 
 test('only {message, status} with a known status is a valid reply', () => {
-  assert.deepEqual(validateReply({ message: 'ok', status: 'done' }), { message: 'ok', status: 'done' });
+  assert.deepEqual(validateReply({ message: 'ok', status: 'done' }), { message: 'ok', status: 'done', escalate: 'none' });
+  assert.equal(validateReply({ message: 'ok', status: 'done', escalate: 'you' }).escalate, 'you');
+  assert.throws(() => validateReply({ message: 'x', status: 'done', escalate: 'up' }), /invalid structured reply/);
   for (const bad of [{ message: '', status: 'done' }, { message: 'x', status: 'maybe' }, { message: 'x', status: 'done', extra: 1 }, null]) {
     assert.throws(() => validateReply(bad), /invalid structured reply/);
   }
@@ -70,7 +72,7 @@ test('a missing executable fails the turn cleanly', async (t) => {
   assert.match(res.note, /Claude Code: Unable to start the agent executable/);
 });
 
-test('the default Codex run is read-only and ignores the user config; --test-run gives full access and keeps it', async () => {
+test('Codex access: read is sandboxed without user config, tools keeps the config read-only, act gets full access', async () => {
   const { mkdtempSync, writeFileSync, chmodSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -88,10 +90,14 @@ fs.writeFileSync(out, JSON.stringify({ message: 'ok', status: 'done' }));
   chmodSync(bin, 0o755);
   const reply = (adapter) => adapter.send('hi', { cwd: dir, timeoutMs: 10000 });
   await reply(codexAdapter({ bin }));
-  await reply(codexAdapter({ bin, testRun: true }));
-  const [plain, test] = (await import('node:fs')).readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  await reply(codexAdapter({ bin, access: 'act' }));
+  await reply(codexAdapter({ bin, access: 'tools' }));
+  const [plain, test, tools] = (await import('node:fs')).readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   assert.ok(plain.includes('--ignore-user-config'));
   assert.equal(plain[plain.indexOf('-s') + 1], 'read-only');
   assert.ok(!test.includes('--ignore-user-config'));
   assert.equal(test[test.indexOf('-s') + 1], 'danger-full-access');
+  assert.ok(!tools.includes('--ignore-user-config'));
+  assert.ok(!tools.includes('mcp_servers={}'));
+  assert.equal(tools[tools.indexOf('-s') + 1], 'read-only');
 });

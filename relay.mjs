@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { configPath, loadConfig } from './lib/config.mjs';
 import { InputError, runRelay } from './lib/relay.mjs';
-import { DEFAULT_TASK, ModelError, resolveModels } from './lib/models.mjs';
+import { DEFAULT_TASK, ModelError, checkAccess, resolveModels } from './lib/models.mjs';
 
 const USAGE = `Usage: relay.mjs [options] "<request>"
 
@@ -16,15 +16,19 @@ const USAGE = `Usage: relay.mjs [options] "<request>"
   --chats-dir DIR        where transcripts go
   --developer NAME       your name in the transcript
   --slug TOPIC           topic for the file name, e.g. jira-access
-  --task KIND            test, question (default) or review: picks each agent's
-                         model and effort. Use the cheapest that can do the job.
+  --task TIER            light, standard (default) or deep: each agent's model
+                         and effort. Use the cheapest that can do the job; the
+                         relay raises an agent's tier when a reply asks for it.
+                         Old names: test = light, question = standard, review = deep.
+  --access LEVEL         what Codex may touch: read (default, sandboxed), tools
+                         (your Codex config, e.g. Jira and the web, read-only) or
+                         act (full access, does what the request names).
   --claude-model NAME    override Claude Code's model (e.g. haiku, sonnet, opus)
   --claude-effort LEVEL  override Claude Code's effort (low ... max)
   --codex-model NAME     override Codex's model
   --codex-effort LEVEL   override Codex's effort (minimal ... xhigh)
-  --test-run             Codex gets full access and your Codex config (Jira, GitHub,
-                         AWS) and may run tests and update the tracker the request
-                         names. Claude Code stays read-only. Off by default.
+  --test-run             shortcut for --access act --task light (a QA test run).
+                         Claude Code stays read-only in every mode.
   --print-config         show the settings in use and exit
   -h, --help             show this help
 
@@ -52,7 +56,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
         developer: { type: 'string' },
         slug: { type: 'string' },
         'test-run': { type: 'boolean' },
-        task: { type: 'string', default: DEFAULT_TASK },
+        task: { type: 'string' },
+        access: { type: 'string' },
         'claude-model': { type: 'string' },
         'claude-effort': { type: 'string' },
         'codex-model': { type: 'string' },
@@ -79,9 +84,10 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
           chatsDir: values['chats-dir'] ?? config.chatsDir,
           developer: values.developer ?? config.developer,
           slug: values.slug,
-          testRun: values['test-run'] ?? false,
+          access: checkAccess(values.access ?? (values['test-run'] ? 'act' : 'read')),
+          presets: config.presets,
           models: resolveModels({
-            task: values.task,
+            task: values.task ?? (values['test-run'] ? 'light' : DEFAULT_TASK),
             presets: config.presets,
             overrides: {
               claude: { model: values['claude-model'], effort: values['claude-effort'] },

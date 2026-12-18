@@ -3,29 +3,46 @@ import assert from 'node:assert/strict';
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { claudeAdapter, codexAdapter } from '../lib/agents.mjs';
-import { DEFAULT_TASK, describeModel, resolveModels } from '../lib/models.mjs';
+import { DEFAULT_TASK, checkAccess, describeModel, nextTier, resolveModels } from '../lib/models.mjs';
 import { tempDir } from './helpers.mjs';
 
-test('each task picks a preset, and the default is the mid one', () => {
-  assert.equal(DEFAULT_TASK, 'question');
-  assert.deepEqual(resolveModels({ task: 'test' }), { claude: { model: 'haiku', effort: 'low' }, codex: { effort: 'low' } });
-  assert.deepEqual(resolveModels().claude, { model: 'sonnet', effort: 'medium' });
-  assert.equal(resolveModels({ task: 'review' }).codex.effort, 'high');
+test('each tier picks a preset, old names are aliases, and the default is standard', () => {
+  assert.equal(DEFAULT_TASK, 'standard');
+  assert.deepEqual(resolveModels({ task: 'light' }), { claude: { tier: 'light', model: 'haiku', effort: 'low' }, codex: { tier: 'light', effort: 'low' } });
+  assert.deepEqual(resolveModels({ task: 'test' }), resolveModels({ task: 'light' }));
+  assert.deepEqual(resolveModels({ task: 'review' }), resolveModels({ task: 'deep' }));
+  assert.deepEqual(resolveModels().claude, { tier: 'standard', model: 'sonnet', effort: 'medium' });
 });
 
 test('flags override the preset, and config presets override the defaults', () => {
   const chosen = resolveModels({
-    task: 'test',
+    task: 'light',
     presets: { test: { codex: { model: 'cheap-model' } }, docs: { claude: { model: 'haiku' } } },
     overrides: { claude: { effort: 'medium' }, codex: {} },
   });
-  assert.deepEqual(chosen.claude, { model: 'haiku', effort: 'medium' });
-  assert.deepEqual(chosen.codex, { model: 'cheap-model', effort: 'low' });
-  assert.deepEqual(resolveModels({ task: 'docs', presets: { docs: { claude: { model: 'haiku' } } } }).claude, { model: 'haiku' });
+  assert.deepEqual(chosen.claude, { tier: 'light', model: 'haiku', effort: 'medium', pinned: true });
+  assert.deepEqual(chosen.codex, { tier: 'light', model: 'cheap-model', effort: 'low' });
+  assert.equal(nextTier('claude', chosen.claude), null);
+  assert.deepEqual(resolveModels({ task: 'docs', presets: { docs: { claude: { model: 'haiku' } } } }).claude, { tier: 'docs', model: 'haiku' });
+});
+
+test('nextTier climbs light -> standard -> deep and stops at the top or on a custom tier', () => {
+  assert.deepEqual(nextTier('claude', { tier: 'light' }), { tier: 'standard', model: 'sonnet', effort: 'medium' });
+  assert.deepEqual(nextTier('codex', { tier: 'standard' }), { tier: 'deep', effort: 'high' });
+  assert.equal(nextTier('claude', { tier: 'deep' }), null);
+  assert.equal(nextTier('claude', { tier: 'docs' }), null);
+  assert.deepEqual(nextTier('codex', { tier: 'light' }, { standard: { codex: { model: 'mid-model' } } }), { tier: 'standard', model: 'mid-model', effort: 'medium' });
+});
+
+test('access must be read, tools or act', () => {
+  assert.equal(checkAccess('tools'), 'tools');
+  assert.throws(() => checkAccess('write'), /Unknown --access "write"/);
 });
 
 test('unknown tasks, bad efforts and odd model names are refused', () => {
   assert.throws(() => resolveModels({ task: 'cheap' }), /Unknown --task "cheap"/);
+  assert.throws(() => resolveModels({ presets: { standard: { codex: { model: 5 } } } }), /Invalid codex model name/);
+  assert.throws(() => resolveModels({ task: 'light', presets: { deep: { claude: { effort: 'huge' } } } }), /Invalid claude effort/);
   assert.throws(() => resolveModels({ overrides: { claude: { effort: 'minimal' } } }), /Invalid claude effort/);
   assert.throws(() => resolveModels({ overrides: { codex: { effort: 'max' } } }), /Invalid codex effort/);
   assert.throws(() => resolveModels({ overrides: { codex: { model: 'x"; rm -rf /' } } }), /Invalid codex model name/);
@@ -34,6 +51,7 @@ test('unknown tasks, bad efforts and odd model names are refused', () => {
 test('describeModel says when the CLI default is kept', () => {
   assert.equal(describeModel({ effort: 'low' }), 'default model, low effort');
   assert.equal(describeModel({ model: 'haiku', effort: 'low' }), 'haiku, low effort');
+  assert.equal(describeModel({ tier: 'deep', model: 'opus', effort: 'high' }), 'deep (opus, high effort)');
 });
 
 // A fake CLI that records its arguments and answers like the real one.
