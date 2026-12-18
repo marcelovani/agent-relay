@@ -67,12 +67,30 @@ Run `node "$RELAY" --help` for the options, and `--print-config` to see the sett
 
 There is no server. Each request is a single run, and nothing keeps running between runs. The background agents are new every time; they only know what the request points them at.
 
+## Model and effort (`--task`)
+
+The agent that starts the relay, Claude Code or Codex, picks the model and effort for both background agents. An agent can't change its own model once it has started, so the caller decides. `--task` picks a preset:
+
+| `--task` | For | Claude Code | Codex |
+| --- | --- | --- | --- |
+| `test` | QA test runs, lookups | `haiku`, low | low effort |
+| `question` (default) | Questions, second opinions | `sonnet`, medium | medium effort |
+| `review` | Code review, design, verifying findings | `opus`, high | high effort |
+
+Codex presets set only the effort, so Codex keeps its default model unless you name one. `--claude-model`, `--claude-effort`, `--codex-model` and `--codex-effort` override a single value. To change a preset or add one, put `presets` in the config:
+
+```json
+{ "presets": { "test": { "codex": { "model": "your-cheap-model" } } } }
+```
+
+The first turn of each transcript records the model and effort each agent used.
+
 ## Test runs (`--test-run`)
 
 By default Codex is read-only and has no access to Jira or your other tools. `--test-run` gives Codex full access and your Codex config, so its Atlassian MCP server loads. It may run tests, post Jira comments and update the tracker file the request names. It may not change code, commit, push or merge. Claude Code stays read-only. Use it only for work you asked for:
 
 ```sh
-node "$RELAY" --test-run --first codex --cwd /path/to/context \
+node "$RELAY" --test-run --task test --first codex --cwd /path/to/context \
   'Ask Codex to read KAN-3220 from Jira and report the comment count. Read only.'
 ```
 

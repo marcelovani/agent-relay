@@ -17,6 +17,10 @@
 
 Claude Code is read-only in both modes. The relay has no server: each run is a single process, and the agents are new each time.
 
+## Model and effort
+
+`lib/models.mjs` turns `--task` (`test`, `question`, `review`), any config `presets` and the per-agent flags into a model and effort for each agent. The caller decides, because a started agent can't change its own model. Claude Code gets `--model` and `--effort`; Codex gets `-m` and `-c model_reasoning_effort=...`, on the first turn and on resume. A value left out keeps that CLI's default.
+
 ## Transcripts
 
 1. One file per run in the chats folder, named `YYYY-MM-DD-<topic>[-<TICKET>]-<HHMM>.md`.
@@ -29,6 +33,7 @@ Claude Code is read-only in both modes. The relay has no server: each run is a s
 2. `lib/relay.mjs`: the turn loop and the transcript.
 3. `lib/agents.mjs`: the Claude Code and Codex adapters, including the flags each one gets.
 4. `lib/prompts.mjs`: the rules each agent is given.
-5. `lib/transcript.mjs`: file names and turn format.
-6. `lib/config.mjs`: the config file and the settings order.
-7. `install.sh`: links the skills and writes the config.
+5. `lib/models.mjs`: model and effort presets per task.
+6. `lib/transcript.mjs`: file names and turn format.
+7. `lib/config.mjs`: the config file and the settings order.
+8. `install.sh`: links the skills and writes the config.

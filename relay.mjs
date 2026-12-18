@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { configPath, loadConfig } from './lib/config.mjs';
 import { InputError, runRelay } from './lib/relay.mjs';
+import { DEFAULT_TASK, ModelError, resolveModels } from './lib/models.mjs';
 
 const USAGE = `Usage: relay.mjs [options] "<request>"
 
@@ -15,6 +16,12 @@ const USAGE = `Usage: relay.mjs [options] "<request>"
   --chats-dir DIR        where transcripts go
   --developer NAME       your name in the transcript
   --slug TOPIC           topic for the file name, e.g. jira-access
+  --task KIND            test, question (default) or review: picks each agent's
+                         model and effort. Use the cheapest that can do the job.
+  --claude-model NAME    override Claude Code's model (e.g. haiku, sonnet, opus)
+  --claude-effort LEVEL  override Claude Code's effort (low ... max)
+  --codex-model NAME     override Codex's model
+  --codex-effort LEVEL   override Codex's effort (minimal ... xhigh)
   --test-run             Codex gets full access and your Codex config (Jira, GitHub,
                          AWS) and may run tests and update the tracker the request
                          names. Claude Code stays read-only. Off by default.
@@ -45,6 +52,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
         developer: { type: 'string' },
         slug: { type: 'string' },
         'test-run': { type: 'boolean' },
+        task: { type: 'string', default: DEFAULT_TASK },
+        'claude-model': { type: 'string' },
+        'claude-effort': { type: 'string' },
+        'codex-model': { type: 'string' },
+        'codex-effort': { type: 'string' },
         'print-config': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -68,6 +80,14 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
           developer: values.developer ?? config.developer,
           slug: values.slug,
           testRun: values['test-run'] ?? false,
+          models: resolveModels({
+            task: values.task,
+            presets: config.presets,
+            overrides: {
+              claude: { model: values['claude-model'], effort: values['claude-effort'] },
+              codex: { model: values['codex-model'], effort: values['codex-effort'] },
+            },
+          }),
           signal: controller.signal,
         });
         console.log(JSON.stringify(outcome));
@@ -78,7 +98,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
       }
     }
   } catch (error) {
-    console.error(error instanceof InputError ? error.message : `Could not run the relay: ${error.message}`);
+    console.error(error instanceof InputError || error instanceof ModelError ? error.message : `Could not run the relay: ${error.message}`);
     process.exitCode = 2;
   }
 }

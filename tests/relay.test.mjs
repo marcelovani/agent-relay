@@ -117,3 +117,15 @@ test('a run never overwrites an existing transcript with the same name', async (
   assert.match(b, /Second result/);
   assert.doesNotMatch(b, /First result/);
 });
+
+test('the transcript records the model and effort each agent ran with', async (t) => {
+  const dir = tempDir(t);
+  const claude = fake([{ message: 'ok', status: 'done' }]);
+  const codex = fake([{ message: 'agreed', status: 'done' }]);
+  const res = await relay('Ask Claude a quick thing', {
+    chatsDir: dir,
+    adapters: { claude, codex },
+    models: { claude: { model: 'haiku', effort: 'low' }, codex: { effort: 'low' } },
+  });
+  assert.match(readFileSync(res.file, 'utf8'), /Claude Code: haiku, low effort\. Codex: default model, low effort\./);
+});

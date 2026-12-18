@@ -41,6 +41,16 @@ node "$RELAY" \
 
 By default the background agents can't write anything and have no MCP servers, plugins or hooks.
 
+**Model and effort.** Whichever agent starts the relay, Claude Code or Codex, picks the model and effort for both background agents, because an agent can't change its own model once it has started. Pass `--task`, choosing the cheapest that can do the job:
+
+| `--task` | Use for | Claude Code | Codex |
+| --- | --- | --- | --- |
+| `test` | Running QA tests, lookups, mechanical checks | haiku, low | low effort |
+| `question` (default) | Ordinary questions and second opinions | sonnet, medium | medium effort |
+| `review` | Code review, design, security, verifying findings | opus, high | high effort |
+
+`--claude-model`, `--claude-effort`, `--codex-model` and `--codex-effort` override one value. The developer can change the presets in the config's `presets`. The transcript's first turn records what each agent ran with.
+
 **Test runs.** Add `--test-run` only when the developer asks for work that has to act, such as QA tests that post Jira comments or update a tracker file. Codex then runs with full access and the developer's Codex config (Jira, GitHub, AWS); Claude Code stays read-only. The limit on code changes, commits, pushes and merges is only in Codex's prompt, not enforced by a sandbox, so name exactly what Codex may change in the request.
 
 In both modes: Claude Code can only read inside `--cwd`; Codex can read any file the developer can, so never point a request at secrets. Without `--test-run`, for a conversation about a service such as Jira, point them at a sanitized local file describing it, and do authenticated checks in a normal session that has the service's tools.
