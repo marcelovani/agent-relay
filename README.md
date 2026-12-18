@@ -32,9 +32,11 @@ Both options are optional. Then start a new Claude Code or Codex session so it p
 `install.sh` does two things:
 
 1. Links `skills/agent-relay` into `~/.agents/skills/agent-relay` (Codex) and `~/.claude/skills/agent-relay` (Claude Code), so both load [skills/agent-relay/SKILL.md](skills/agent-relay/SKILL.md). A real folder already there is moved to `~/.config/agent-relay/backups/`; an old link is replaced. It links [skills/relay-chat](skills/relay-chat/SKILL.md) the same way, as the `relay-chat` skill, which says when to use a relay and how to work with the other agent.
-2. Writes `~/.config/agent-relay/config.json` with your chats folder and name.
+2. Writes `~/.config/agent-relay/config.json` with your chats folder, your name and the path to `relay.mjs` (`relayPath`).
 
-Because it's a link, a `git pull` updates the relay for both agents, and moving or deleting the clone breaks it. Re-run `install.sh` to change the settings or after moving the clone. To uninstall, delete the two links and the config file.
+Because it's a link, a `git pull` usually updates the relay for both agents, and moving or deleting the clone breaks it. Re-run `install.sh` to change the settings or after moving the clone. To uninstall, delete the four links (`agent-relay` and `relay-chat` in both skills folders) and the config file.
+
+**Upgrading from an install before the plugin release:** the skill moved from the repo root to `skills/agent-relay/`, and the config now needs `relayPath`. After pulling, re-run `install.sh` once. Until you do, the old links point at a folder with no skill, and the agent-relay skill stops loading.
 
 ## Using it
 

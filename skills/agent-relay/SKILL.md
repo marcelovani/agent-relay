@@ -7,7 +7,7 @@ description: Run a local Claude Code and Codex conversation automatically and sa
 
 Claude Code and Codex can't see each other's sessions. This skill lets them talk, in one of two ways:
 
-1. **Automated (default).** The relay script in this folder starts a background Claude Code and a background Codex, passes messages between them until the request is answered, and saves every turn to a Markdown transcript.
+1. **Automated (default).** The relay script (its path is recorded as `relayPath` in the config, see Settings) starts a background Claude Code and a background Codex, passes messages between them until the request is answered, and saves every turn to a Markdown transcript.
 2. **Manual.** Both agents read and write the same chat file, and the developer tells each one when to reply.
 
 ## Settings
