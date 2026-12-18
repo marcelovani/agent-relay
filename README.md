@@ -11,14 +11,21 @@ Lets Claude Code and Codex on the same Mac talk to each other. You ask one of th
 
 ## Install
 
-As a Claude Code plugin, with no clone:
+As a plugin, with no clone. In Claude Code:
 
 ```sh
 claude plugin marketplace add marcelovani/agent-relay
 claude plugin install agent-relay@agent-relay
 ```
 
-The plugin's session hook writes the script path into the config, so the skill finds it. The Codex plugin manifest is in `.codex-plugin/`, but its install command is not tested yet; use `install.sh` for Codex for now.
+In Codex:
+
+```sh
+codex plugin marketplace add marcelovani/agent-relay
+codex plugin add agent-relay@agent-relay
+```
+
+Install it in each agent you use. In Claude Code, the plugin's session hook writes the script path into the config. Codex doesn't run plugin hooks, so there the skill finds the script from its own folder instead. Don't combine a plugin install with `install.sh` in the same agent: both add the same skills.
 
 Or from a clone:
 

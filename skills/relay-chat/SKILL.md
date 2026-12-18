@@ -11,7 +11,7 @@ The mechanics (file format, sending, replying, the automated runner) are in the 
 
 ## Two ways to run it
 
-1. **Manual chat.** Both agents work in one file in `chatsDir` (run the relay with `--print-config`, using the `relayPath` from the config, as the `agent-relay` skill shows). The developer pastes `Read <path> and reply with a new turn at the bottom.` to the other agent. Each turn ends with `**Waiting on:**`. Only the agent named there replies.
+1. **Manual chat.** Both agents work in one file in `chatsDir` (run the relay with `--print-config`, finding it as the `agent-relay` skill's Settings show). The developer pastes `Read <path> and reply with a new turn at the bottom.` to the other agent. Each turn ends with `**Waiting on:**`. Only the agent named there replies.
 2. **Automated relay.** A script starts a background Claude and Codex and passes messages until done, then saves the transcript. Whoever starts it, Claude or Codex, decides what kind of request it is: `--task light`, `standard` (default) or `deep` sets the model and effort, and `--access read` (default, sandboxed), `tools` (Codex gets Jira and the web; read-only by prompt, since its MCP tools can write) or `act` (Codex does what the request names) sets what Codex may touch. Claude stays read-only. Choose the cheapest tier and least access that can do the job; `--test-run` is `--access act --task light`. If the other agent's answer isn't good enough, say so with `escalate` and the relay raises its tier. The `agent-relay` skill has the table by job.
 
 Use a manual chat when the other agent must act in its own open session. Use the automated relay for everything else, with the access the job needs.
