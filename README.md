@@ -110,9 +110,10 @@ A flag beats the environment variable, which beats the config file.
 
 ## More
 
-1. [How it works](docs/how-it-works.md): turns, raising the tier, what each agent can do, transcripts, when a turn fails, and where the code is.
-2. [Contributing](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) and [testing](docs/testing.md).
-3. Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) explains.
+1. [Guide](docs/guide.md): when a second agent is worth asking, what to ask, and how to read the answer.
+2. [How it works](docs/how-it-works.md): turns, raising the tier, what each agent can do, transcripts, when a turn fails, and where the code is.
+3. [Contributing](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) and [testing](docs/testing.md).
+4. Report vulnerabilities privately, as [SECURITY.md](SECURITY.md) explains.
 
 ## License
 

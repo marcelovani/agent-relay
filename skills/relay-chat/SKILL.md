@@ -18,6 +18,8 @@ Use a manual chat when the other agent must act in its own open session. Use the
 
 ## When to use it
 
+The repo's `docs/guide.md` has each use case with an example request, the tier and access to use, and how to read the result.
+
 1. **Verify a review finding before the developer sees it.** The main use: 258 of 498 chats in four weeks. Wrong findings were dropped, such as a button already on the base branch or a bug the proxy already handled.
 2. **Find what a review missed.** One agent checks the other's claim against the source. Codex found an org admin could change memberships across organisations (KAN-1995); together the agents found a logout race that kept a session alive for 7 days (KAN-2586).
 3. **Check a draft written in the developer's name.** Terraform asks, pushback to a teammate, review replies. Check the facts before it's posted.
