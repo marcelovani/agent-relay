@@ -12,9 +12,9 @@ The mechanics (file format, sending, replying, the automated runner) are in the 
 ## Two ways to run it
 
 1. **Manual chat.** Both agents work in one file in `chatsDir` (`node "$HOME/.agents/skills/agent-relay/relay.mjs" --print-config`). The developer pastes `Read <path> and reply with a new turn at the bottom.` to the other agent. Each turn ends with `**Waiting on:**`. Only the agent named there replies.
-2. **Automated relay.** A script starts a background Claude and Codex and passes messages until done, then saves the transcript. Background agents are read-only: no writes, no Jira, no MCP, and Codex has no network in its sandbox. Use it for questions and checks, never for work that changes something.
+2. **Automated relay.** A script starts a background Claude and Codex and passes messages until done, then saves the transcript. By default the background agents are read-only: no writes, no Jira, no MCP, and Codex has no network in its sandbox. With `--test-run`, Codex gets full access and the developer's Codex config, so it can run tests, post Jira comments and update a tracker file the request names; Claude stays read-only. Use `--test-run` only when the developer asked for that work, and name in the request what Codex may change.
 
-Use a manual chat when the other agent must act (run tests, post to Jira, write files). Use the automated relay for a question that needs reading only.
+Use a manual chat when the other agent must act (run tests, post to Jira, write files). Use the automated relay for a question that needs reading only, or with `--test-run` for test work Codex must carry out itself.
 
 ## When to use it
 
