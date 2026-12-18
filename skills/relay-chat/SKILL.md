@@ -20,16 +20,16 @@ Use a manual chat when the other agent must act in its own open session. Use the
 
 The repo's `docs/guide.md` has each use case with an example request, the tier and access to use, and how to read the result.
 
-1. **Verify a review finding before the developer sees it.** The main use: 258 of 498 chats in four weeks. Wrong findings were dropped, such as a button already on the base branch or a bug the proxy already handled.
-2. **Find what a review missed.** One agent checks the other's claim against the source. Codex found an org admin could change memberships across organisations (KAN-1995); together the agents found a logout race that kept a session alive for 7 days (KAN-2586).
-3. **Check a draft written in the developer's name.** Terraform asks, pushback to a teammate, review replies. Check the facts before it's posted.
-4. **Review a ticket before any code exists.** About 15 Elsie epic tickets were checked in two hours on 30 Nov, and a credential ticket became must-fix.
-5. **Check an approach before editing.** Mapping the change, then checking it, caught a missing guard before any edit (KAN-3062).
-6. **Protect test coverage.** Codex blocked 5 of 34 test deletions in a kernel-test audit (KAN-2588).
-7. **Fact-check prose.** The January launch message had 4 of 16 claims refuted.
-8. **Audit the agents' own instructions.** When a long CLAUDE.md was split into skills, Codex listed the rules that were lost.
-9. **Get a second opinion on a cost or licence question.** GPL, CI spend, search quality.
-10. **Ask another session on this Mac.** Claude sessions can message each other directly. Codex sessions can't, so a relay chat is the only way in, and a fresh relay Codex knows nothing about the sessions already open.
+1. **Verify review findings before the developer sees them.** The most common use. Wrong findings get dropped, such as a change already on the base branch or a bug another layer already handles.
+2. **Find what a review missed.** Checking one claim against the source often turns up a real bug next to it.
+3. **Check a draft written in the developer's name** (review comments, replies, announcements) before it's posted.
+4. **Review a ticket or plan before any code exists.**
+5. **Check an approach before editing.** Tracing every path the change touches catches a missing guard early.
+6. **Protect test coverage** when tests are removed, moved or merged.
+7. **Fact-check prose** such as release notes or a launch message.
+8. **Audit the agents' own instructions** when they're split or trimmed, so no rule is lost.
+9. **Get a second opinion** on a cost, licence or tooling question.
+10. **Reach another session on this machine.** Claude sessions can message each other directly. Codex sessions can't, and a fresh relay Codex knows nothing about the sessions already open.
 
 ## How to work with the other agent
 
@@ -44,7 +44,7 @@ The repo's `docs/guide.md` has each use case with an example request, the tier a
 
 ## Rules
 
-1. No secrets in a chat: no tokens, cookies, auth headers, `.env` values, or the test password. Use placeholders.
+1. No secrets in a chat: no tokens, cookies, auth headers, `.env` values or passwords. Use placeholders.
 2. Every reference is a link.
 3. Append only. Never edit an earlier turn; correct in a new turn.
 4. Number questions `Q1, Q2…` across the whole file, so each number means one thing.

@@ -89,7 +89,7 @@ Codex presets set only the effort, so Codex keeps its default model unless you n
 
 ```sh
 node "$RELAY" --test-run --first codex --cwd /path/to/context \
-  'Ask Codex to QA-test KAN-123 on Dev, post one Jira comment and update its row in tracker.md.'
+  'Ask Codex to QA-test ABC-123 on staging, post one Jira comment and update its row in tracker.md.'
 ```
 
 The first turn of each transcript records the tier, model, effort and access each agent started with. [What each agent can do](docs/how-it-works.md#what-each-agent-can-do) has the full detail for each access level.
