@@ -20,7 +20,7 @@ Both options are optional. Then start a new Claude Code or Codex session so it p
 
 `install.sh` does two things:
 
-1. Links this folder into `~/.agents/skills/agent-relay` (Codex) and `~/.claude/skills/agent-relay` (Claude Code), so both load [SKILL.md](SKILL.md). A real folder already there is moved to `~/.config/agent-relay/backups/`; an old link is replaced.
+1. Links this folder into `~/.agents/skills/agent-relay` (Codex) and `~/.claude/skills/agent-relay` (Claude Code), so both load [SKILL.md](SKILL.md). A real folder already there is moved to `~/.config/agent-relay/backups/`; an old link is replaced. It links [skills/relay-chat](skills/relay-chat/SKILL.md) the same way, as the `relay-chat` skill, which says when to use a relay and how to work with the other agent.
 2. Writes `~/.config/agent-relay/config.json` with your chats folder and name.
 
 Because it's a link, a `git pull` updates the relay for both agents, and moving or deleting the clone breaks it. Re-run `install.sh` to change the settings or after moving the clone. To uninstall, delete the two links and the config file.
