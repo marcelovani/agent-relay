@@ -69,3 +69,29 @@ test('a missing executable fails the turn cleanly', async (t) => {
   assert.equal(res.status, 'failed');
   assert.match(res.note, /Claude Code: Unable to start the agent executable/);
 });
+
+test('the default Codex run is read-only and ignores the user config; --test-run gives full access and keeps it', async () => {
+  const { mkdtempSync, writeFileSync, chmodSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'codex-args-'));
+  const log = join(dir, 'args.txt');
+  const bin = join(dir, 'codex');
+  writeFileSync(bin, `#!/usr/bin/env node
+const fs = require('fs');
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(args) + '\\n');
+console.log(JSON.stringify({ type: 'thread.started', thread_id: 'codex-session' }));
+const out = args[args.indexOf('-o') + 1];
+fs.writeFileSync(out, JSON.stringify({ message: 'ok', status: 'done' }));
+`);
+  chmodSync(bin, 0o755);
+  const reply = (adapter) => adapter.send('hi', { cwd: dir, timeoutMs: 10000 });
+  await reply(codexAdapter({ bin }));
+  await reply(codexAdapter({ bin, testRun: true }));
+  const [plain, test] = (await import('node:fs')).readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.ok(plain.includes('--ignore-user-config'));
+  assert.equal(plain[plain.indexOf('-s') + 1], 'read-only');
+  assert.ok(!test.includes('--ignore-user-config'));
+  assert.equal(test[test.indexOf('-s') + 1], 'danger-full-access');
+});

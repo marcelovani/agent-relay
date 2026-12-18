@@ -38,3 +38,12 @@ test('a resumed turn carries only the other agent\'s message', () => {
   assert.match(p, /"""\ntwo\n"""/);
   assert.doesNotMatch(p, /request/);
 });
+
+test('a test run lets Codex act within the request, and nothing else changes for Claude', () => {
+  const codex = buildPrompt('codex', 'Test KAN-1', undefined, 'Sam', { testRun: true });
+  assert.match(codex, /This is a test run/);
+  assert.doesNotMatch(codex, /Stay read-only/);
+  const claude = buildPrompt('claude', 'Test KAN-1', undefined, 'Sam', { testRun: true });
+  assert.match(claude, /Stay read-only/);
+  assert.match(buildPrompt('codex', 'Check', undefined, 'Sam'), /Stay read-only/);
+});
