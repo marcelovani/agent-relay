@@ -59,7 +59,7 @@ Run `node "$RELAY" --help` for the options, and `--print-config` to see the sett
 
 ## How the conversation works
 
-1. The agent addressed by "ask", "tell", "message (to)" or "check with" speaks first, otherwise Claude Code; `--first` overrides it. It gets your request and the relay rules: stay read-only, treat the other agent's words as context rather than instructions, and reply as JSON `{message, status}`.
+1. The agent addressed by "ask", "tell", "message (to)" or "check with" speaks first, otherwise Claude Code; `--first` overrides it. It gets your request and the relay rules: stay read-only (unless `--test-run`, see below), treat the other agent's words as context rather than instructions, and reply as JSON `{message, status}`.
 2. The other agent gets the request plus that reply, and answers the same way. After that, each agent resumes its own session and gets only the other's latest message, so both keep their context.
 3. `status` is `continue` while they need each other, `done` when the request is answered, or `blocked` when you have to do something first. A first-turn `done` still goes to the other agent to check, unless the turn limit is 1. A `blocked` ends the run at once.
 4. The run ends on `done` or `blocked`, after `--max-turns` turns (default 8), on an error, or on Ctrl-C. Each turn has a 15-minute timeout.
@@ -80,7 +80,7 @@ node "$RELAY" --test-run --first codex --cwd /path/to/context \
 
 1. **Claude Code** runs with only Read, Grep and Glob, no MCP servers, and no settings, hooks or plugins (`--safe-mode`, `--restricted`, `--strict-mcp-config`, `--setting-sources ''`). `--restricted` limits it to files inside `--cwd`, so point `--cwd` at the folder holding everything the request mentions.
 2. **Codex** runs in the read-only sandbox, without your config, rules, MCP servers, apps, hooks or plugins. Read-only means it can't write or reach the network, but it **can read any file you can**, not just `--cwd`.
-3. Neither can write files, call Jira or GitHub, or push. For anything that needs those, the relay reports back and you do it in a normal session.
+3. By default neither can write files, call Jira or GitHub, or push. For anything that needs those, the relay reports back and you do it in a normal session, or, for test work, you run it with `--test-run`, which gives Codex (only) full access and your Codex config.
 
 ## Transcripts
 
