@@ -4,8 +4,8 @@
 
 1. The agent addressed by "ask", "tell", "message (to)" or "check with" speaks first, otherwise Claude Code. `--first` overrides it.
 2. Each agent gets the request and the rules on its first turn, then resumes its own session with only the other agent's latest message.
-3. Each reply is JSON `{message, status}`. `status` is `continue`, `done` or `blocked`.
-4. A first-turn `done` goes to the other agent to check, unless the turn limit is 1. A `blocked` ends the run at once.
+3. Each reply is JSON `{message, status, escalate}`. `status` is `continue`, `done` or `blocked`; `escalate` is `none`, `me` or `you` (see below).
+4. A first `done` goes to the other agent to check, if it hasn't answered yet and a turn is left. A `blocked` ends the run at once.
 5. The run ends on `done` or `blocked`, after `--max-turns` (default 8), on an error, or on Ctrl-C. Each turn times out after 15 minutes.
 
 ## Tiers and access

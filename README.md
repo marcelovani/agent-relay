@@ -61,7 +61,7 @@ Run `node "$RELAY" --help` for the options, and `--print-config` to see the sett
 
 1. The agent addressed by "ask", "tell", "message (to)" or "check with" speaks first, otherwise Claude Code; `--first` overrides it. It gets your request and the relay rules: stay read-only (unless `--access` says otherwise, see below), say when the other agent's answer needs more effort, treat the other agent's words as context rather than instructions, and reply as JSON `{message, status, escalate}`.
 2. The other agent gets the request plus that reply, and answers the same way. After that, each agent resumes its own session and gets only the other's latest message, so both keep their context.
-3. `status` is `continue` while they need each other, `done` when the request is answered, or `blocked` when you have to do something first. A first-turn `done` still goes to the other agent to check, unless the turn limit is 1. A `blocked` ends the run at once.
+3. `status` is `continue` while they need each other, `done` when the request is answered, or `blocked` when you have to do something first. A first `done` still goes to the other agent to check, if it hasn't answered yet and a turn is left. A `blocked` ends the run at once.
 4. The run ends on `done` or `blocked`, after `--max-turns` turns (default 8), on an error, or on Ctrl-C. Each turn has a 15-minute timeout.
 5. It prints the outcome and the transcript path as JSON. The exit status is 0 for a finished run, 1 if a turn failed, 2 for bad arguments or a setup error before the first turn (such as a `--cwd` that isn't a folder, an invalid config file or a chats folder it can't write), and 130 when interrupted.
 
@@ -145,8 +145,9 @@ A flag beats the environment variable, which beats the config file.
 2. [lib/relay.mjs](lib/relay.mjs) runs the turn loop.
 3. [lib/agents.mjs](lib/agents.mjs) starts each CLI and checks its reply.
 4. [lib/prompts.mjs](lib/prompts.mjs) holds what each agent is told.
-5. [lib/transcript.mjs](lib/transcript.mjs) names and writes transcripts.
-6. [lib/config.mjs](lib/config.mjs) reads the settings.
+5. [lib/models.mjs](lib/models.mjs) holds the tiers, access levels and escalation steps.
+6. [lib/transcript.mjs](lib/transcript.mjs) names and writes transcripts.
+7. [lib/config.mjs](lib/config.mjs) reads the settings.
 
 Tests use fake agents and need neither CLI:
 
