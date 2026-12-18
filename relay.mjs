@@ -15,6 +15,9 @@ const USAGE = `Usage: relay.mjs [options] "<request>"
   --chats-dir DIR        where transcripts go
   --developer NAME       your name in the transcript
   --slug TOPIC           topic for the file name, e.g. jira-access
+  --test-run             Codex gets full access and your Codex config (Jira, GitHub,
+                         AWS) and may run tests and update the tracker the request
+                         names. Claude Code stays read-only. Off by default.
   --print-config         show the settings in use and exit
   -h, --help             show this help
 
@@ -41,6 +44,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
         'chats-dir': { type: 'string' },
         developer: { type: 'string' },
         slug: { type: 'string' },
+        'test-run': { type: 'boolean' },
         'print-config': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -63,6 +67,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
           chatsDir: values['chats-dir'] ?? config.chatsDir,
           developer: values.developer ?? config.developer,
           slug: values.slug,
+          testRun: values['test-run'] ?? false,
           signal: controller.signal,
         });
         console.log(JSON.stringify(outcome));
