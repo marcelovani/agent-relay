@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Installs the agent relay for Claude Code and Codex on this machine:
+#   1. links this folder in as the agent-relay skill for both agents;
+#   2. writes ~/.config/agent-relay/config.json (chats folder and your name).
+# Safe to re-run, also through the installed link. A real folder already at a
+# skill path is moved to ~/.config/agent-relay/backups; an old link is replaced.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: install.sh [--chats-dir DIR] [--name NAME]
+
+  --chats-dir DIR   where transcripts are saved (default: ~/agent-relay/chats,
+                    or the value already in the config file)
+  --name NAME       your name in transcripts (default: git config user.name)
+EOF
+}
+
+# -P: when run through the installed link, link to the real folder, not to the link.
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+config_dir="$HOME/.config/agent-relay"
+config="$config_dir/config.json"
+chats_dir=""
+name=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --chats-dir) chats_dir="${2:?--chats-dir needs a folder}"; shift 2 ;;
+    --name) name="${2:?--name needs a value}"; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+  esac
+done
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node.js is not installed. Install Node 20 or later, then re-run." >&2
+  exit 1
+fi
+major="$(node -p 'process.versions.node.split(".")[0]')"
+if [ "$major" -lt 20 ]; then
+  echo "Node $major found; the relay needs Node 20 or later." >&2
+  exit 1
+fi
+for cli in claude codex; do
+  command -v "$cli" >/dev/null 2>&1 || echo "Warning: '$cli' is not on PATH. The relay needs both CLIs, signed in." >&2
+done
+
+# Keep earlier choices on a re-run unless new ones are given.
+read_config() {
+  # shellcheck disable=SC2016 # the quoted text is JavaScript, not shell
+  CONFIG="$config" KEY="$1" node -e '
+    try {
+      process.stdout.write(JSON.parse(require("fs").readFileSync(process.env.CONFIG, "utf8"))[process.env.KEY] || "");
+    } catch {
+      console.error(`The config at ${process.env.CONFIG} is not valid JSON. Fix or delete it, then re-run.`);
+      process.exit(1);
+    }'
+}
+# set -e doesn't stop on a failed substitution inside `||`, hence the explicit exits.
+if [ -f "$config" ]; then
+  if [ -z "$chats_dir" ]; then chats_dir="$(read_config chatsDir)" || exit 1; fi
+  if [ -z "$name" ]; then name="$(read_config developer)" || exit 1; fi
+fi
+[ -n "$chats_dir" ] || chats_dir="$HOME/agent-relay/chats"
+[ -n "$name" ] || name="$(git config user.name 2>/dev/null || true)"
+[ -n "$name" ] || name="${USER:-Developer}"
+
+# Transcripts are private: a new chats folder is readable by you only.
+if [ ! -d "$chats_dir" ]; then mkdir -p "$chats_dir" && chmod 700 "$chats_dir"; fi
+mkdir -p "$config_dir"
+chats_dir="$(cd "$chats_dir" && pwd)"
+CHATS_DIR="$chats_dir" DEVELOPER="$name" node -e '
+  const { chatsDir, developer } = { chatsDir: process.env.CHATS_DIR, developer: process.env.DEVELOPER };
+  require("fs").writeFileSync(process.argv[1], JSON.stringify({ chatsDir, developer }, null, 2) + "\n");
+' "$config"
+echo "Config: $config (chats in $chats_dir, name $name)"
+
+# Backups go outside the skills folders, where they would load as a second copy of the skill.
+backup_dir="$config_dir/backups"
+
+link_skill() {
+  local target="$1"
+  mkdir -p "$(dirname "$target")"
+  # Already this folder (for example a copy installed there by `npx skills add`): leave it.
+  if [ -d "$target" ] && [ "$(cd "$target" && pwd -P)" = "$here" ]; then
+    echo "$target is already this folder; left as it is"
+    return
+  fi
+  if [ -L "$target" ]; then
+    rm "$target"
+  elif [ -e "$target" ]; then
+    local agent base backup n=2
+    agent="$(basename "$(dirname "$(dirname "$target")")")"
+    base="$backup_dir/agent-relay-from-${agent#.}-$(date +%Y%m%d%H%M%S)"
+    backup="$base"
+    while [ -e "$backup" ]; do backup="$base-$n"; n=$((n + 1)); done
+    mkdir -p "$backup_dir"
+    mv "$target" "$backup"
+    echo "Moved the existing $target to $backup"
+  fi
+  ln -s "$here" "$target"
+  echo "Linked $target -> $here"
+}
+
+link_skill "$HOME/.agents/skills/agent-relay"
+link_skill "$HOME/.claude/skills/agent-relay"
+
+echo "Done. Start a new Claude Code or Codex session, then try: ask Codex what it thinks of <something>."

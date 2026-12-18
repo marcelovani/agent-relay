@@ -1,0 +1,16 @@
+{
+  "name": "agent-relay",
+  "version": "0.1.0",
+  "description": "Let Claude Code and Codex talk to each other on your machine, with every turn saved to a Markdown transcript.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Marcelo Vani",
+  "repository": "github:marcelovani/agent-relay",
+  "bin": { "agent-relay": "relay.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "lint": "shellcheck install.sh"
+  }
+}
