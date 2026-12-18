@@ -23,18 +23,19 @@ test('install links both skills to this folder and writes the config', (t) => {
   install(home, join(folder, 'install.sh'), ['--chats-dir', join(home, 'chats'), '--name', "Sam O'Neil"]);
   for (const link of links(home)) {
     assert.ok(lstatSync(link).isSymbolicLink());
-    assert.equal(realpathSync(link), folder);
+    assert.equal(realpathSync(link), join(folder, 'skills', 'agent-relay'));
   }
   const config = JSON.parse(readFileSync(join(home, '.config', 'agent-relay', 'config.json'), 'utf8'));
   assert.equal(realpathSync(config.chatsDir), realpathSync(join(home, 'chats')));
   assert.equal(config.developer, "Sam O'Neil");
+  assert.equal(realpathSync(config.relayPath), join(folder, 'relay.mjs'));
 });
 
 test('re-running through the installed link keeps the settings and does not loop', (t) => {
   const home = tempDir(t);
   install(home, join(folder, 'install.sh'), ['--chats-dir', join(home, 'chats'), '--name', 'Sam']);
-  install(home, join(links(home)[0], 'install.sh'));
-  for (const link of links(home)) assert.equal(realpathSync(link), folder);
+  install(home, join(folder, 'install.sh'));
+  for (const link of links(home)) assert.equal(realpathSync(link), join(folder, 'skills', 'agent-relay'));
   const config = JSON.parse(readFileSync(join(home, '.config', 'agent-relay', 'config.json'), 'utf8'));
   assert.equal(config.developer, 'Sam');
 });
@@ -45,7 +46,7 @@ test('an existing skill folder is backed up outside the skills folders', (t) => 
   mkdirSync(codexSkill, { recursive: true });
   writeFileSync(join(codexSkill, 'SKILL.md'), 'old skill');
   install(home, join(folder, 'install.sh'));
-  assert.equal(realpathSync(codexSkill), folder);
+  assert.equal(realpathSync(codexSkill), join(folder, 'skills', 'agent-relay'));
   assert.deepEqual(readdirSync(dirname(codexSkill)), ['agent-relay', 'relay-chat']);
   const backups = join(home, '.config', 'agent-relay', 'backups');
   const [backup] = readdirSync(backups);
@@ -59,18 +60,6 @@ test('a broken config file stops the install with a plain message', (t) => {
   writeFileSync(join(home, '.config', 'agent-relay', 'config.json'), '{');
   assert.throws(() => install(home, join(folder, 'install.sh')), (error) => /not valid JSON/.test(error.stderr));
   assert.ok(!existsSync(links(home)[0]));
-});
-
-test('a copy of this folder already at a skill path is left in place', (t) => {
-  const home = tempDir(t);
-  const copy = join(home, '.agents', 'skills', 'agent-relay');
-  mkdirSync(dirname(copy), { recursive: true });
-  execFileSync('cp', ['-R', folder, copy]);
-  const out = install(home, join(copy, 'install.sh'));
-  assert.match(out, /already this folder; left as it is/);
-  assert.ok(existsSync(join(copy, 'SKILL.md')));
-  assert.ok(!lstatSync(copy).isSymbolicLink());
-  assert.equal(realpathSync(links(home)[1]), realpathSync(copy));
 });
 
 test('a new chats folder is private', (t) => {

@@ -11,6 +11,17 @@ Lets Claude Code and Codex on the same Mac talk to each other. You ask one of th
 
 ## Install
 
+As a Claude Code plugin, with no clone:
+
+```sh
+claude plugin marketplace add marcelovani/agent-relay
+claude plugin install agent-relay@agent-relay
+```
+
+The plugin's session hook writes the script path into the config, so the skill finds it. The Codex plugin manifest is in `.codex-plugin/`, but its install command is not tested yet; use `install.sh` for Codex for now.
+
+Or from a clone:
+
 ```sh
 git clone https://github.com/marcelovani/agent-relay.git
 agent-relay/install.sh --chats-dir ~/agent-relay/chats --name "Your Name"
@@ -20,23 +31,31 @@ Both options are optional. Then start a new Claude Code or Codex session so it p
 
 `install.sh` does two things:
 
-1. Links this folder into `~/.agents/skills/agent-relay` (Codex) and `~/.claude/skills/agent-relay` (Claude Code), so both load [SKILL.md](SKILL.md). A real folder already there is moved to `~/.config/agent-relay/backups/`; an old link is replaced. It links [skills/relay-chat](skills/relay-chat/SKILL.md) the same way, as the `relay-chat` skill, which says when to use a relay and how to work with the other agent.
-2. Writes `~/.config/agent-relay/config.json` with your chats folder and name.
+1. Links `skills/agent-relay` into `~/.agents/skills/agent-relay` (Codex) and `~/.claude/skills/agent-relay` (Claude Code), so both load [skills/agent-relay/SKILL.md](skills/agent-relay/SKILL.md). A real folder already there is moved to `~/.config/agent-relay/backups/`; an old link is replaced. It links [skills/relay-chat](skills/relay-chat/SKILL.md) the same way, as the `relay-chat` skill, which says when to use a relay and how to work with the other agent.
+2. Writes `~/.config/agent-relay/config.json` with your chats folder, your name and the path to `relay.mjs` (`relayPath`).
 
-Because it's a link, a `git pull` updates the relay for both agents, and moving or deleting the clone breaks it. Re-run `install.sh` to change the settings or after moving the clone. To uninstall, delete the two links and the config file.
+Because it's a link, a `git pull` usually updates the relay for both agents, and moving or deleting the clone breaks it. Re-run `install.sh` to change the settings or after moving the clone. To uninstall, delete the four links (`agent-relay` and `relay-chat` in both skills folders) and the config file.
+
+**Upgrading from an install before the plugin release:** the skill moved from the repo root to `skills/agent-relay/`, and the config now needs `relayPath`. After pulling, re-run `install.sh` once. Until you do, the old links point at a folder with no skill, and the agent-relay skill stops loading.
 
 ## Using it
+
+Set `RELAY` once to the script path that install recorded (the plugin does it on session start):
+
+```sh
+RELAY=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.HOME + "/.config/agent-relay/config.json")).relayPath')
+```
 
 In either agent, ask for the other one: "ask Codex …", "check with Claude whether …", "tell Codex …". The skill tells the agent to run the relay and report back with the outcome and the transcript path.
 
 You can also run it yourself:
 
 ```sh
-node ~/.agents/skills/agent-relay/relay.mjs --cwd /path/to/context --slug plan-review \
+node "$RELAY" --cwd /path/to/context --slug plan-review \
   'Ask Claude to check the assumptions in /path/to/context/plan.md with Codex.'
 ```
 
-Run `node ~/.agents/skills/agent-relay/relay.mjs --help` for the options, and `--print-config` to see the settings in use.
+Run `node "$RELAY" --help` for the options, and `--print-config` to see the settings in use.
 
 ## How the conversation works
 
@@ -53,7 +72,7 @@ There is no server. Each request is a single run, and nothing keeps running betw
 By default Codex is read-only and has no access to Jira or your other tools. `--test-run` gives Codex full access and your Codex config, so its Atlassian MCP server loads. It may run tests, post Jira comments and update the tracker file the request names. It may not change code, commit, push or merge. Claude Code stays read-only. Use it only for work you asked for:
 
 ```sh
-node ~/.agents/skills/agent-relay/relay.mjs --test-run --first codex --cwd /path/to/context \
+node "$RELAY" --test-run --first codex --cwd /path/to/context \
   'Ask Codex to read KAN-3220 from Jira and report the comment count. Read only.'
 ```
 
@@ -68,7 +87,7 @@ node ~/.agents/skills/agent-relay/relay.mjs --test-run --first codex --cwd /path
 1. One file per run in your chats folder, named `YYYY-MM-DD-<topic>[-<TICKET>]-<HHMM>.md`. The topic comes from the request (file paths and numbers are skipped) or from `--slug`. A ticket key like `ABC-123` in the request is added to the name.
 2. Each turn is saved as soon as it arrives, so an interrupted run still leaves a readable file. Agent messages are shown as literal text, so they can't fake a turn or load remote content.
 3. The last turn gives the outcome and both session IDs.
-4. The same file format is used for manual chats; see [SKILL.md](SKILL.md).
+4. The same file format is used for manual chats; see [skills/agent-relay/SKILL.md](skills/agent-relay/SKILL.md).
 
 ## When a turn fails
 

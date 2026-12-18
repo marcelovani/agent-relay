@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "agent-relay",
+  "description": "Agent relay: Claude Code and Codex talking to each other, with relay-chat",
+  "owner": { "name": "Marcelo Vani" },
+  "plugins": [
+    {
+      "name": "agent-relay",
+      "description": "Run a Claude Code and Codex conversation and save it as a Markdown transcript; relay-chat skill included.",
+      "source": "./",
+      "version": "0.1.0"
+    }
+  ]
+}
