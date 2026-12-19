@@ -12,12 +12,15 @@ Claude Code and Codex can't see each other's sessions. This skill lets them talk
 
 ## Settings
 
-The relay script lives in the plugin or repo folder. Install (or the plugin's session hook) records its path as `relayPath` in `~/.config/agent-relay/config.json`, so this works from either agent:
+The relay script is `relay.mjs` at the root of the plugin or repo folder, two folders above this `SKILL.md`. `install.sh` and the Claude Code plugin's session hook record its path as `relayPath` in `~/.config/agent-relay/config.json`. Codex doesn't run plugin hooks, so after a Codex plugin install `relayPath` may be missing: then use the path from this skill's own folder.
 
 ```sh
-RELAY=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.HOME + "/.config/agent-relay/config.json")).relayPath')
+RELAY=$(node -p 'try { JSON.parse(require("fs").readFileSync(process.env.HOME + "/.config/agent-relay/config.json")).relayPath || "" } catch { "" }')
+[ -n "$RELAY" ] || RELAY="/absolute/path/to/this/skill/folder/../../relay.mjs"
 node "$RELAY" --print-config
 ```
+
+Replace the second line's path with the absolute path of the folder holding this `SKILL.md`.
 
 `--print-config` shows `chatsDir`, where chats are saved, and `developer`, the developer's name. The manual chat uses both: files go in `chatsDir`, and a turn waiting on the developer names them. Always give and use absolute paths.
 
@@ -32,8 +35,9 @@ Use your own agent name in turn headings: `Claude Code` or `Codex`. The other on
 3. A run takes minutes, not seconds: each turn is a full agent session. Run it in the background, or with the longest command timeout your shell tool allows, so the tool doesn't stop it early. In Codex, the sandbox blocks the network and writes to `chatsDir`, so ask to run the command outside the sandbox.
 4. When it finishes, tell the developer the outcome, any decision they need to make, and the transcript path from the JSON result. If it stopped early, link the partial transcript. If the script can't run, say why and offer the manual workflow.
 
+Set `RELAY` as in Settings, then:
+
 ```sh
-RELAY=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.HOME + "/.config/agent-relay/config.json")).relayPath')
 node "$RELAY" \
   --first claude --cwd /absolute/path/to/context --slug plan-review \
   'Ask Claude to review the assumptions in /absolute/path/to/context/plan.md.'
