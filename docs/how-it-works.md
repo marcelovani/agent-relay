@@ -51,5 +51,6 @@ The transcript and the result only say that an agent failed, such as "Agent exit
 5. [lib/models.mjs](../lib/models.mjs): tiers, access levels and escalation steps.
 6. [lib/transcript.mjs](../lib/transcript.mjs): file names and turn format.
 7. [lib/config.mjs](../lib/config.mjs): the config file and the settings order.
-8. [install.sh](../install.sh): links the skills and writes the config.
-9. [scripts/write-config.mjs](../scripts/write-config.mjs): the plugin's session hook that records `relayPath`.
+8. [lib/update.mjs](../lib/update.mjs): the release channel's daily move to the newest `v*` tag.
+9. [install.sh](../install.sh): links the skills, writes the config and picks the update channel.
+10. [scripts/write-config.mjs](../scripts/write-config.mjs): the plugin's session hook that records `relayPath`.

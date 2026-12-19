@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Command line for the relay. The work is in lib/.
 import { realpathSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { configPath, loadConfig } from './lib/config.mjs';
+import { maybeUpdate } from './lib/update.mjs';
 import { InputError, runRelay } from './lib/relay.mjs';
 import { DEFAULT_TASK, ModelError, checkAccess, resolveModels } from './lib/models.mjs';
 
@@ -29,7 +31,9 @@ const USAGE = `Usage: relay.mjs [options] "<request>"
   --codex-effort LEVEL   override Codex's effort (minimal ... xhigh)
   --test-run             shortcut for --access act --task light (a QA test run).
                          Claude Code stays read-only in every mode.
-  --print-config         show the settings in use and exit
+  --print-config         show the settings in use and exit; on the release
+                         channel, first update to the newest release (once a day)
+  --update               update to the newest release now, then exit
   -h, --help             show this help
 
 --chats-dir and --developer fall back to RELAY_CHATS_DIR and RELAY_DEVELOPER,
@@ -63,13 +67,22 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
         'codex-model': { type: 'string' },
         'codex-effort': { type: 'string' },
         'print-config': { type: 'boolean' },
+        update: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
     });
     if (values.help) {
       console.log(USAGE);
-    } else if (values['print-config']) {
-      console.log(JSON.stringify({ configFile: configPath(), ...loadConfig() }, null, 2));
+    } else if (values['print-config'] || values.update) {
+      const config = loadConfig();
+      const update = maybeUpdate({
+        repo: dirname(realpathSync(fileURLToPath(import.meta.url))),
+        channel: values.update ? 'release' : config.channel,
+        stampFile: join(dirname(configPath()), 'last-update-check'),
+        force: Boolean(values.update),
+      });
+      if (values.update) console.log(update ?? 'Agent relay: nothing to update.');
+      else console.log(JSON.stringify({ configFile: configPath(), ...config, ...(update ? { update } : {}) }, null, 2));
     } else {
       const config = loadConfig();
       const controller = new AbortController();
