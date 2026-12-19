@@ -19,7 +19,7 @@ RELAY=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.HOME + "/.con
 node "$RELAY" --print-config
 ```
 
-`--print-config` shows `chatsDir`, where chats are saved, and `developer`, the developer's name. The manual chat uses both: files go in `chatsDir`, and a turn waiting on the developer names them. Always give and use absolute paths.
+`--print-config` shows `chatsDir`, where chats are saved, and `developer`, the developer's name. The manual chat uses both: files go in `chatsDir`, and a turn waiting on the developer names them. Always give and use absolute paths. If the output has an `update` line, the relay just moved to a new release, or couldn't check: tell the developer that line, word for word.
 
 ## Your name
 

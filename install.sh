@@ -8,11 +8,17 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: install.sh [--chats-dir DIR] [--name NAME]
+Usage: install.sh [--chats-dir DIR] [--name NAME] [--channel release|main]
+       install.sh --update
 
   --chats-dir DIR   where transcripts are saved (default: ~/agent-relay/chats,
                     or the value already in the config file)
   --name NAME       your name in transcripts (default: git config user.name)
+  --channel CH      release: use the newest release and move to new ones by
+                    itself, once a day (default for a new install).
+                    main: follow whatever this clone has checked out; never
+                    move it (kept for an install from before channels).
+  --update          move to the newest release now, then exit
 EOF
 }
 
@@ -22,11 +28,14 @@ config_dir="$HOME/.config/agent-relay"
 config="$config_dir/config.json"
 chats_dir=""
 name=""
+channel=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --chats-dir) chats_dir="${2:?--chats-dir needs a folder}"; shift 2 ;;
     --name) name="${2:?--name needs a value}"; shift 2 ;;
+    --channel) channel="${2:?--channel needs release or main}"; shift 2 ;;
+    --update) exec node "$here/relay.mjs" --update ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
@@ -60,7 +69,11 @@ read_config() {
 if [ -f "$config" ]; then
   if [ -z "$chats_dir" ]; then chats_dir="$(read_config chatsDir)" || exit 1; fi
   if [ -z "$name" ]; then name="$(read_config developer)" || exit 1; fi
+  # An install from before channels has none: keep it on its branch.
+  if [ -z "$channel" ]; then channel="$(read_config channel)" || exit 1; channel="${channel:-main}"; fi
 fi
+[ -n "$channel" ] || channel="release"
+case "$channel" in release|main) ;; *) echo "--channel must be release or main" >&2; exit 2 ;; esac
 [ -n "$chats_dir" ] || chats_dir="$HOME/agent-relay/chats"
 [ -n "$name" ] || name="$(git config user.name 2>/dev/null || true)"
 [ -n "$name" ] || name="${USER:-Developer}"
@@ -69,11 +82,20 @@ fi
 if [ ! -d "$chats_dir" ]; then mkdir -p "$chats_dir" && chmod 700 "$chats_dir"; fi
 mkdir -p "$config_dir"
 chats_dir="$(cd "$chats_dir" && pwd)"
-CHATS_DIR="$chats_dir" DEVELOPER="$name" RELAY="$here/relay.mjs" node -e '
-  const { chatsDir, developer, relayPath } = { chatsDir: process.env.CHATS_DIR, developer: process.env.DEVELOPER, relayPath: process.env.RELAY };
-  require("fs").writeFileSync(process.argv[1], JSON.stringify({ chatsDir, developer, relayPath }, null, 2) + "\n");
+# Merge into the existing config, so keys set by hand (such as presets) survive a re-run.
+CHATS_DIR="$chats_dir" DEVELOPER="$name" RELAY="$here/relay.mjs" CHANNEL="$channel" node -e '
+  const fs = require("fs");
+  const file = process.argv[1];
+  const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+  const config = { ...saved, chatsDir: process.env.CHATS_DIR, developer: process.env.DEVELOPER,
+    relayPath: process.env.RELAY, channel: process.env.CHANNEL };
+  fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
 ' "$config"
-echo "Config: $config (chats in $chats_dir, name $name)"
+echo "Config: $config (chats in $chats_dir, name $name, channel $channel)"
+
+# The release channel starts on the newest release; later ones arrive by themselves.
+if [ "$channel" = "release" ]; then node "$here/relay.mjs" --update; fi
+
 
 # Backups go outside the skills folders, where they would load as a second copy of the skill.
 backup_dir="$config_dir/backups"

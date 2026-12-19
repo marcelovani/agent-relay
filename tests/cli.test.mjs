@@ -19,7 +19,7 @@ test('the command line runs through a symlinked skill folder', (t) => {
     env: { ...process.env, RELAY_CONFIG: config, RELAY_CHATS_DIR: '', RELAY_DEVELOPER: '' },
     encoding: 'utf8',
   });
-  assert.deepEqual(JSON.parse(out), { configFile: config, chatsDir: '/chats', developer: 'Sam' });
+  assert.deepEqual(JSON.parse(out), { configFile: config, chatsDir: '/chats', developer: 'Sam', channel: 'main' });
 });
 
 test('a missing request is a usage error', (t) => {

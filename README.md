@@ -29,12 +29,21 @@ agent-relay/install.sh --chats-dir ~/agent-relay/chats --name "Your Name"
 
 Both options are optional. Then start a new Claude Code or Codex session so it picks up the skill.
 
-`install.sh` does two things:
+`install.sh` does three things:
 
 1. Links `skills/agent-relay` into `~/.agents/skills/agent-relay` (Codex) and `~/.claude/skills/agent-relay` (Claude Code), so both load [skills/agent-relay/SKILL.md](skills/agent-relay/SKILL.md). A real folder already there is moved to `~/.config/agent-relay/backups/`; an old link is replaced. It links [skills/relay-chat](skills/relay-chat/SKILL.md) the same way, as the `relay-chat` skill, which says when to use a relay and how to work with the other agent.
-2. Writes `~/.config/agent-relay/config.json` with your chats folder, your name and the path to `relay.mjs` (`relayPath`).
+2. Writes `~/.config/agent-relay/config.json` with your chats folder, your name, the path to `relay.mjs` (`relayPath`) and the update channel. Keys it doesn't manage, such as `presets`, are kept.
+3. On the release channel, checks out the newest release.
 
-Because it's a link, a `git pull` usually updates the relay for both agents, and moving or deleting the clone breaks it. Re-run `install.sh` to change the settings or after moving the clone. To uninstall, delete the four links (`agent-relay` and `relay-chat` in both skills folders) and the config file.
+Moving or deleting the clone breaks the links. Re-run `install.sh` to change the settings or after moving the clone. To uninstall, delete the four links (`agent-relay` and `relay-chat` in both skills folders) and the config file.
+
+## Updates
+
+A clone installs on the **release** channel: it uses the newest `v*` release and moves to new ones by itself. The first relay command of the day (`--print-config`, which both skills run first) fetches tags and checks out the newest one, and the skill tells you when it did. A clone with local changes is never moved; it says so instead. To update at once, run `install.sh --update`.
+
+To follow a branch instead, for working on the relay itself, install with `--channel main`. That clone never moves: update it with `git pull`. An install from before channels existed stays on `main` until you re-run `install.sh --channel release`.
+
+The Claude Code plugin is updated by Claude Code's own plugin updates, not by this.
 
 **Upgrading from an install before the plugin release:** the skill moved from the repo root to `skills/agent-relay/`, and the config now needs `relayPath`. After pulling, re-run `install.sh` once. Until you do, the old links point at a folder with no skill, and the agent-relay skill stops loading.
 
@@ -102,6 +111,7 @@ Keep credentials out of requests, and never ask the agents about files that hold
 | --- | --- | --- | --- | --- |
 | Chats folder | `chatsDir` | `RELAY_CHATS_DIR` | `--chats-dir` | `~/agent-relay/chats` |
 | Your name | `developer` | `RELAY_DEVELOPER` | `--developer` | `Developer` |
+| Update channel | `channel` | | `install.sh --channel` | `release` for a new install, `main` for one from before channels |
 | Config file | | `RELAY_CONFIG` | | `~/.config/agent-relay/config.json` |
 | Claude Code CLI | | `RELAY_CLAUDE_BIN` | | `claude` on `PATH` |
 | Codex CLI | | `RELAY_CODEX_BIN` | | `codex` on `PATH` |
