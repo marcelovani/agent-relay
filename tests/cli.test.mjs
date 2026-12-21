@@ -39,3 +39,14 @@ test('an unknown --task is a usage error before anything runs', (t) => {
     (error) => error.status === 2 && /Unknown --task "cheap"/.test(error.stderr.toString()),
   );
 });
+
+test('a --turn-minutes that is not a positive number is a usage error', (t) => {
+  const home = tempDir(t);
+  const env = { ...process.env, HOME: home, RELAY_CONFIG: '', RELAY_CHATS_DIR: '', RELAY_DEVELOPER: '' };
+  for (const minutes of ['0', '-5', 'long']) {
+    assert.throws(
+      () => execFileSync(process.execPath, [join(folder, 'relay.mjs'), `--turn-minutes=${minutes}`, '--chats-dir', join(home, 'chats'), '--developer', 'Sam', 'Ask Codex hi'], { stdio: 'pipe', env }),
+      (error) => error.status === 2 && /positive number of minutes for --turn-minutes/.test(error.stderr.toString()),
+    );
+  }
+});

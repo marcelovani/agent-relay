@@ -12,6 +12,8 @@ const USAGE = `Usage: relay.mjs [options] "<request>"
   --first claude|codex   who speaks first (default: the agent addressed by "ask",
                          "tell", "message (to)" or "check with", else Claude)
   --max-turns N          stop after N agent turns (default 8)
+  --turn-minutes N       stop a turn that runs longer than N minutes (default 15).
+                         Raise it when a turn has to run a long test suite.
   --cwd DIR              folder both agents work in (default: current folder)
   --chats-dir DIR        where transcripts go
   --developer NAME       your name in the transcript
@@ -51,6 +53,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
       options: {
         first: { type: 'string' },
         'max-turns': { type: 'string', default: '8' },
+        'turn-minutes': { type: 'string', default: '15' },
         cwd: { type: 'string' },
         'chats-dir': { type: 'string' },
         developer: { type: 'string' },
@@ -80,6 +83,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
         const outcome = await runRelay(positionals.join(' ').trim(), {
           first: values.first,
           maxTurns: Number(values['max-turns']),
+          timeoutMs: Number(values['turn-minutes']) * 60 * 1000,
           cwd: values.cwd,
           chatsDir: values['chats-dir'] ?? config.chatsDir,
           developer: values.developer ?? config.developer,
