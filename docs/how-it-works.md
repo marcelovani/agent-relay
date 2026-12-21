@@ -9,7 +9,7 @@ The [README](../README.md) covers installing and using the relay. This page cove
 3. Each reply is JSON `{message, status, escalate}`. `status` is `continue` while they need each other, `done` when the request is answered, or `blocked` when the developer must do something first. `escalate` is `none`, `me` or `you` (see [Raising the tier](#raising-the-tier)).
 4. After its first turn, each agent resumes its own session and gets only the other agent's latest message, so both keep their context.
 5. A first `done` goes to the other agent to check, if it hasn't answered yet and a turn is left. A `blocked` ends the run at once.
-6. The run ends on `done` or `blocked`, after `--max-turns` turns (default 8), on an error, or on Ctrl-C. Each turn times out after 15 minutes.
+6. The run ends on `done` or `blocked`, after `--max-turns` turns (default 8), on an error, or on Ctrl-C. Each turn times out after 15 minutes, or after `--turn-minutes`.
 7. It prints the outcome and the transcript path as JSON. The exit status is 0 for a finished run, 1 if a turn failed, 2 for bad arguments or a setup error before the first turn (such as a `--cwd` that isn't a folder, an invalid config file, or a chats folder it can't write), and 130 when interrupted.
 
 ## Tiers

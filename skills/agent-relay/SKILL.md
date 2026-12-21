@@ -32,7 +32,7 @@ Use your own agent name in turn headings: `Claude Code` or `Codex`. The other on
 
 1. If this session is itself a turn started by the relay script, just return the structured reply it asks for. The script forwards and saves it.
 2. For a new request, run the command below. Set `--first` to the agent the developer names, or the other agent if they say "the other agent". Use the folder holding the context as `--cwd`: Claude Code can only read files inside it. Refer to files by absolute path. Pass the developer's request as one quoted argument. Add `--slug <topic>` for a clear file name.
-3. A run takes minutes, not seconds: each turn is a full agent session. Run it in the background, or with the longest command timeout your shell tool allows, so the tool doesn't stop it early. In Codex, the sandbox blocks the network and writes to `chatsDir`, so ask to run the command outside the sandbox.
+3. A run takes minutes, not seconds: each turn is a full agent session. A turn is stopped after 15 minutes; add `--turn-minutes N` when a turn has to run something longer, such as a full test suite. Run it in the background, or with the longest command timeout your shell tool allows, so the tool doesn't stop it early. In Codex, the sandbox blocks the network and writes to `chatsDir`, so ask to run the command outside the sandbox.
 4. When it finishes, tell the developer the outcome, any decision they need to make, and the transcript path from the JSON result. If it stopped early, link the partial transcript. If the script can't run, say why and offer the manual workflow.
 
 Set `RELAY` as in Settings, then:

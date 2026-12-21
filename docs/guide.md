@@ -99,6 +99,7 @@ node "$RELAY" --test-run --first codex --cwd /work/app --slug abc-123-test \
 | What happens | What to do |
 | --- | --- |
 | The run hits the turn limit | Split the request, or raise `--max-turns`. Long tables in one turn are the usual cause. |
+| A turn ends with "Agent timed out" | The turn ran past 15 minutes. Raise `--turn-minutes` when it has to run a long test suite, or split the request. |
 | An answer is shallow | Use a higher `--task`, or let the agents raise each other's tier. |
 | An agent says it can't see something | Put it in the request file, or use `--access tools` if it lives behind an MCP server. |
 | A turn fails | See [When a turn fails](how-it-works.md#when-a-turn-fails). |

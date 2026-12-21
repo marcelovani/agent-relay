@@ -210,3 +210,10 @@ test('an agent pinned by a flag is never raised', async (t) => {
   assert.deepEqual(codex.picks, ['start', 'start']);
   assert.doesNotMatch(readFileSync(res.file, 'utf8'), /raised to/);
 });
+
+test('each turn gets the time limit the run was given', async (t) => {
+  const limits = [];
+  const agent = { session: 's', async send(_prompt, { timeoutMs }) { limits.push(timeoutMs); return { message: 'Answer.', status: 'done' }; } };
+  await relay('Ask Claude', { chatsDir: tempDir(t), maxTurns: 1, timeoutMs: 40 * 60 * 1000, adapters: { claude: agent, codex: fake([]) } });
+  assert.deepEqual(limits, [40 * 60 * 1000]);
+});
